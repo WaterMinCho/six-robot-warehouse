@@ -4,7 +4,8 @@ name: 자동 머지 켜기
 on:
   pull_request:
     branches: [main]
-    types: [opened, reopened, ready_for_review]
+    # 충돌이 난 채로 열면 opened에는 워크플로가 돌지 않아서, 충돌을 푼 커밋(synchronize)에서도 켬.
+    types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
   contents: write
@@ -23,4 +24,18 @@ jobs:
           gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
+
+      # Actions가 합친 PR은 GitHub가 브랜치를 지우지 않아서, 전에 합쳐진 것을 여기서 지움.
+      - continue-on-error: true
+        run: |
+          gh pr list --state merged --limit 30 --json headRefName,headRefOid,isCrossRepository \
+            --jq '.[] | select(.isCrossRepository | not) | "\(.headRefName) \(.headRefOid)"' |
+          while read -r branch merged; do
+            now=$(gh api "repos/$GH_REPO/git/ref/heads/$branch" --jq .object.sha 2>/dev/null) || continue
+            # 합친 뒤에 커밋을 더 올린 브랜치는 남겨 둠.
+            test "$now" != "$merged" || gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch"
+          done
+        env:
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
