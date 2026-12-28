@@ -18,7 +18,7 @@ def generate_launch_description():
     description = ParameterValue(urdf, value_type=str)
 
     return LaunchDescription([
-        # 시작 자리는 all.launch.py가 넘겨줌.
+        # 시작 위치는 all.launch.py에서 넘겨받음.
         *[DeclareLaunchArgument(name, default_value='0.0') for name in ('x', 'y', 'z', 'yaw')],
         Node(
             package='robot_state_publisher',
@@ -36,5 +36,5 @@ def generate_launch_description():
                 '-Y', LaunchConfiguration('yaw'),
             ],
         ),
-        # 내 노드와 브리지는 여기에 더함.
+        # 본인 노드와 브리지는 여기에 추가함.
     ])
