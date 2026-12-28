@@ -15,7 +15,7 @@
 | [M0609](M0609) | `m0609` | 부품을 체결하고 완성품을 A 라벨 상자에 담는 로봇팔(체결은 MuJoCo에서 함) | 7 |
 | [Wall_E](Wall_E) | `wall_e` | 라벨 상자를 두 팔로 들어 섹션에 쌓는 로봇 | 8 |
 
-아직 Gazebo에서 켜 보지 않은 초안입니다. 지금은 로봇마다 크기만 맞춘 상자가 서 있습니다. 각자 자기 폴더의 `urdf/robot.urdf.xacro`를 자기 로봇으로 바꿉니다. 메시 경로와 Gazebo 플러그인을 적는 방법은 [로봇 파일을 넣을 때](docs/robot-files.md)에 있습니다.
+지금은 로봇마다 크기만 맞춘 상자가 서 있습니다. 각자 자기 폴더의 `urdf/robot.urdf.xacro`를 자기 로봇으로 바꿉니다. 메시 경로와 Gazebo 플러그인을 적는 방법은 [로봇 파일을 넣을 때](docs/robot-files.md)에 있습니다.
 
 ## 받아서 켜기
 
@@ -39,6 +39,8 @@ ros2 launch warehouse all.launch.py
 ```
 
 처음 켤 때는 Gazebo가 건물과 선반 모델 약 49MB를 인터넷에서 받느라 창이 늦게 뜹니다. 터미널에 `Requesting list of world names.`가 되풀이되면 아직 받는 중입니다.
+
+로봇 한 대의 launch나 URDF를 읽지 못하면 그 로봇만 빼고 켭니다. 안 보이는 로봇이 있으면 터미널에서 `빼고 켭니다`를 찾습니다. 무엇을 읽지 못했는지 그 윗줄에 나옵니다.
 
 파일을 고친 뒤에는 내 패키지만 다시 빌드합니다. 빌드하지 않고 터미널만 새로 열었으면 `source ~/warehouse_ws/install/setup.bash`부터 합니다.
 
@@ -73,7 +75,7 @@ ros2 run towbot 노드_이름 --ros-args -r __ns:=/towbot -p use_sim_time:=true
 ros2 topic pub --once /step_done std_msgs/msg/Int32 "{data: 2}"
 ```
 
-`/step_done`을 받는 노드가 없으면 `Waiting for at least 1 matching subscription(s)...`만 나오고 보내지 않습니다. Ctrl+C로 끄고 내 노드를 먼저 켭니다.
+`/step_done`을 받는 노드가 없으면 `Waiting for at least 1 matching subscription(s)...`만 나오고 보내지 않습니다. Ctrl+C로 끄고 내 노드를 먼저 켭니다. 로봇 두 대가 번호를 받을 때는 `--once` 뒤에 `-w 2`를 적습니다. 적지 않으면 늦게 연결된 로봇이 번호를 못 받을 때가 있습니다.
 
 ## 공용 물건
 
@@ -104,16 +106,18 @@ ros2 topic pub --once /step_done std_msgs/msg/Int32 "{data: 2}"
    git switch -c forklift/fork-joint
    ```
 
-2. 자기 폴더만 고치고, 켜 본 다음 올립니다.
+2. 자기 폴더만 고치고, 켜 본 다음 올립니다. 커밋 메시지는 편하게 적습니다.
 
    ```bash
    git add ForkLift
-   git commit -m "feat(forklift): 포크 관절 추가"
+   git commit -m "포크 관절 추가"
    git push -u origin forklift/fork-joint
    ```
 
-3. 저장소 첫 화면에 나오는 `Compare & pull request`를 눌러 PR을 만듭니다. 제목은 커밋처럼 `feat(forklift): 포크 관절 추가`로 적습니다. 새로 만든 것은 `feat`, 잘못된 것을 바로잡은 것은 `fix`, 문서만 바꾼 것은 `docs`입니다.
-4. 지정된 리뷰어 두 명이 24시간 안에 봅니다. 두 명이 승인하면 `main`에 자동으로 합쳐집니다. 그 전에 더 고칠 것이 있으면 같은 브랜치에 올립니다.
+3. 저장소 첫 화면에 나오는 `Compare & pull request`를 눌러 PR을 만듭니다. 제목은 `forklift: 포크 관절 추가`처럼 로봇 이름과 한 일을 적습니다. 합칠 때 커밋이 하나로 묶여서 `main`에는 이 제목만 남습니다.
+4. 지정된 리뷰어 두 명이 24시간 안에 봅니다. 두 명이 승인하고 `기본 검사`를 통과하면 `main`에 자동으로 합쳐집니다. 그 전에 더 고칠 것이 있으면 같은 브랜치에 올립니다.
+
+`기본 검사`는 빌드가 되는지, launch와 URDF가 읽히는지, 충돌 표시나 50MB가 넘는 파일이 들어 있는지 봅니다. 빨간 X가 뜨면 PR의 `Files changed`에서 어느 줄이 문제인지 볼 수 있습니다.
 
 터미널에서 push할 때는 GitHub 비밀번호 대신 personal access token을 적어야 합니다. VS Code에서 올리면 로그인 창이 나옵니다.
 
