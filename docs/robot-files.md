@@ -53,7 +53,12 @@ URDF의 맨 위 링크는 `base_footprint`로 두고, `base_link`를 고정 관�
 </ros>
 ```
 
-두산의 M0609 파일(`dsr_description2`)을 Gazebo에서 쓸 때는 이 칸이 비어 있습니다. `robot.launch.py`의 xacro 명령 끝에 `namespace:=m0609 use_gazebo:=true`를 붙이면 채워집니다.
+두산의 M0609 파일(`dsr_description2`)을 Gazebo에서 쓸 때는 이 칸이 비어 있습니다. `robot.launch.py`에서 xacro 파일을 읽을 때 값을 넘기면 채워집니다.
+
+```python
+urdf = xacro.process_file(
+    xacro_file, mappings={'namespace': 'm0609', 'use_gazebo': 'true'}).toxml()
+```
 
 ## 브리지
 
