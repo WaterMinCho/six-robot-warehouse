@@ -1,0 +1,57 @@
+# 합쳐지면 여섯 명이 같이 겪는 문제만 막음. 코드 모양이나 PR 제목은 보지 않음.
+name: 기본 검사
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: check-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # 이 이름이 main 규칙의 필수 검사 이름임. 바꾸면 규칙도 같이 고쳐야 함.
+    name: 기본 검사
+    runs-on: ubuntu-24.04
+    container: osrf/ros:jazzy-simulation
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: src/six-robot-warehouse
+
+      - name: 올리면 안 되는 파일
+        working-directory: src/six-robot-warehouse
+        run: |
+          git config --global --add safe.directory "$PWD"
+          python3 .github/scripts/check_files.py
+
+      - name: 필요한 패키지 설치
+        env:
+          # 이미지에 들어 있는 rosdep 목록을 씀. rosdep update를 하면 목록 서버가 잠깐 멈출 때 검사도 실패함.
+          ROS_HOME: /root/.ros
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          apt-get -o Acquire::Retries=3 update -qq || true
+          rosdep install --from-paths src -iry --rosdistro jazzy ||
+            echo '::warning title=설치하지 못한 패키지가 있음::package.xml에 적은 이름을 확인해 주세요. 빌드가 되면 합칠 수 있습니다.'
+
+      - name: 빌드
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          colcon build --continue-on-error --event-handlers console_cohesion+ 2>&1 | tee /tmp/build.txt || {
+            names=$(sed -n 's/^Failed *<<< \([^ ]*\).*/\1/p' /tmp/build.txt | sort -u | paste -sd ' ')
+            echo "::error title=$names 빌드가 되지 않습니다::내 컴퓨터에서 colcon build --packages-select $names 를 실행하면 같은 오류가 나옵니다. 이 화면에서는 '빌드' 단계를 펼쳐 stderr 아래를 봐 주세요."
+            exit 1
+          }
+
+      - name: launch와 URDF 읽기
+        run: |
+          source install/setup.bash
+          python3 src/six-robot-warehouse/.github/scripts/check_launch.py src/six-robot-warehouse
