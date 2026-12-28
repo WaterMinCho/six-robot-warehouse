@@ -7,6 +7,7 @@ from launch.actions import (
     DeclareLaunchArgument,
     GroupAction,
     IncludeLaunchDescription,
+    LogInfo,
     OpaqueFunction,
     SetEnvironmentVariable,
 )
@@ -39,14 +40,27 @@ def start(context):
     if wrong:
         raise RuntimeError(f'없는 로봇 이름: {wrong}. 쓸 수 있는 이름: {list(ROBOTS)}')
 
+    # 한 대의 파일이 깨졌거나 패키지가 없으면 그 로봇만 빼고 켬.
+    robots, actions = {}, []
+    for name in names:
+        try:
+            robot = include(name, 'robot.launch.py', z='0.02', **ROBOTS[name])
+            robot.launch_description_source.get_launch_description(context)
+            robots[name] = robot
+        except Exception as error:
+            message = f'{name}의 launch나 URDF를 읽지 못했습니다: {str(error)[:200]}'
+            if len(names) == 1:
+                raise RuntimeError(message) from error
+            actions.append(LogInfo(msg=f'{message}\n{name} 로봇은 빼고 켭니다.'))
+
     share = get_package_share_directory('warehouse')
     world = os.path.join(share, 'worlds', 'warehouse.sdf')
     flags = LaunchConfiguration('gz_flags').perform(context)
 
     # Gazebo가 공용 상자와 로봇 메시를 찾을 폴더. Gazebo를 켜기 전에 정해야 함.
     folders = [os.path.join(share, 'models')]
-    folders += [os.path.join(get_package_prefix(name), 'share') for name in names]
-    actions = [AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', folder) for folder in folders]
+    folders += [os.path.join(get_package_prefix(name), 'share') for name in robots]
+    actions += [AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', folder) for folder in folders]
 
     # 몇 대만 켤 때는 같은 와이파이의 다른 PC와 토픽이 섞이지 않게 함.
     # LOCALHOST에서는 ROS 프로세스가 32개를 넘으면 서로 못 찾는 것이 생겨서, 여섯 대를 다 켤 때는 넣지 않음.
@@ -62,14 +76,14 @@ def start(context):
             arguments=['/clock@rosgraph_msgs/msg/Clock[gz.msgs.Clock'],
         ),
     ]
-    for name in names:
+    for name, robot in robots.items():
         # 노드와 토픽 앞에 로봇 이름이 붙게 함. tf도 로봇마다 따로 둠(/towbot/tf).
         actions.append(GroupAction([
             PushRosNamespace(name),
             SetParameter('use_sim_time', True),
             SetRemap('/tf', 'tf'),
             SetRemap('/tf_static', 'tf_static'),
-            include(name, 'robot.launch.py', z='0.02', **ROBOTS[name]),
+            robot,
         ]))
     return actions
 

@@ -1,9 +1,10 @@
 import os
 
+import xacro
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
-from launch.substitutions import Command, LaunchConfiguration
+from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node
 from launch_ros.parameter_descriptions import ParameterValue
 
@@ -12,8 +13,7 @@ NAME = 'forklift'
 
 def generate_launch_description():
     xacro_file = os.path.join(get_package_share_directory(NAME), 'urdf', 'robot.urdf.xacro')
-    # on_stderr가 없으면 xacro 경고 한 줄에 launch 전체가 꺼짐.
-    urdf = Command(['xacro ', xacro_file], on_stderr='warn')
+    urdf = xacro.process_file(xacro_file).toxml()
     # value_type=str이 없으면 URDF를 YAML로 읽으려다 실패함.
     description = ParameterValue(urdf, value_type=str)
 
