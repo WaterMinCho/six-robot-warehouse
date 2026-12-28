@@ -15,7 +15,7 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 from launch_ros.actions import Node, PushRosNamespace, SetParameter, SetRemap
 
-# 시작 자리. x, y는 월드 좌표(m), yaw는 바라보는 방향(rad). 0이면 +x쪽을 봄.
+# 시작 위치. x, y는 월드 좌표(m), yaw는 바라보는 방향(rad). 0이면 +x쪽을 봄.
 ROBOTS = {
     'quaclon': {'x': '-12.5', 'y': '-1.1', 'yaw': '0'},
     'towbot': {'x': '10.1', 'y': '0.5', 'yaw': '1.5708'},
@@ -40,7 +40,7 @@ def start(context):
     if wrong:
         raise RuntimeError(f'없는 로봇 이름: {wrong}. 쓸 수 있는 이름: {list(ROBOTS)}')
 
-    # 한 대의 파일이 깨졌거나 패키지가 없으면 그 로봇만 빼고 켬.
+    # 파일에 오류가 있거나 패키지가 없는 로봇은 제외하고 나머지만 실행함.
     robots, actions = {}, []
     for name in names:
         try:
@@ -48,22 +48,22 @@ def start(context):
             robot.launch_description_source.get_launch_description(context)
             robots[name] = robot
         except Exception as error:
-            message = f'{name}의 launch나 URDF를 읽지 못했습니다: {str(error)[:200]}'
+            reason = f'launch 또는 URDF 오류: {str(error)[:200]}'
             if len(names) == 1:
-                raise RuntimeError(message) from error
-            actions.append(LogInfo(msg=f'{message}\n{name} 로봇은 빼고 켭니다.'))
+                raise RuntimeError(f'{name} {reason}') from error
+            actions.append(LogInfo(msg=f'{name} 로봇을 실행에서 제외했습니다. {reason}'))
 
     share = get_package_share_directory('warehouse')
     world = os.path.join(share, 'worlds', 'warehouse.sdf')
     flags = LaunchConfiguration('gz_flags').perform(context)
 
-    # Gazebo가 공용 상자와 로봇 메시를 찾을 폴더. Gazebo를 켜기 전에 정해야 함.
+    # Gazebo가 공용 모델과 로봇 메시를 찾는 경로. Gazebo를 실행하기 전에 넣어야 함.
     folders = [os.path.join(share, 'models')]
     folders += [os.path.join(get_package_prefix(name), 'share') for name in robots]
     actions += [AppendEnvironmentVariable('GZ_SIM_RESOURCE_PATH', folder) for folder in folders]
 
-    # 몇 대만 켤 때는 같은 와이파이의 다른 PC와 토픽이 섞이지 않게 함.
-    # LOCALHOST에서는 ROS 프로세스가 32개를 넘으면 서로 못 찾는 것이 생겨서, 여섯 대를 다 켤 때는 넣지 않음.
+    # 일부만 실행할 때는 같은 와이파이의 다른 PC와 토픽이 섞이지 않게 함.
+    # LOCALHOST로 두면 ROS 프로세스가 32개를 넘을 때 서로 못 찾는 경우가 있어서, 여섯 대를 모두 실행할 때는 쓰지 않음.
     if len(names) < len(ROBOTS):
         actions.append(SetEnvironmentVariable('ROS_AUTOMATIC_DISCOVERY_RANGE', 'LOCALHOST'))
 
@@ -92,7 +92,7 @@ def generate_launch_description():
     return LaunchDescription([
         DeclareLaunchArgument(
             'robots', default_value='all',
-            description='all, none, 또는 쉼표로 이은 이름. 예: towbot,forklift'
+            description='all(전부), none(월드만), 또는 쉼표로 구분한 패키지 이름. 예: towbot,forklift'
         ),
         DeclareLaunchArgument(
             'gz_flags', default_value='-r', description='월드 경로 앞에 붙일 Gazebo 옵션'

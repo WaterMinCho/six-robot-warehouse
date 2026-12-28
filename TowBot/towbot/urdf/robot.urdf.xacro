@@ -1,5 +1,5 @@
 <?xml version="1.0"?>
-<!-- 지금은 크기만 맞춘 상자임. 이 파일을 내 로봇으로 바꾸면 됨 -->
+<!-- 크기만 맞춘 박스 모델임. 이 파일을 본인 로봇으로 바꾸면 됨 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="towbot">
   <xacro:property name="length" value="2.2"/>
   <xacro:property name="width" value="0.8"/>

@@ -3,7 +3,7 @@
 <package format="3">
   <name>warehouse</name>
   <version>0.0.1</version>
-  <description>창고 월드, 공용 상자, 여섯 대를 같이 켜는 launch</description>
+  <description>창고 월드, 공용 모델, 통합 launch</description>
   <maintainer email="todo@todo.todo">TODO</maintainer>
   <license>Apache-2.0</license>
 

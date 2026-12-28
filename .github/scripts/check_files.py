@@ -1,4 +1,4 @@
-"""합친 뒤에 되돌리기 어렵거나 모두의 폴더를 깨뜨리는 파일을 찾음."""
+"""폴더째 들어온 다른 Git 저장소, 50MB가 넘는 파일, 충돌 표시를 찾음."""
 import pathlib
 import subprocess
 import sys
@@ -15,20 +15,20 @@ def find_problems():
         info, name = entry.split('\t', 1)
         if info.startswith('160000'):
             if name not in submodules:
-                yield name, 1, ('다른 저장소의 폴더가 통째로 들어 있습니다. 받는 사람에게는 빈 폴더로 보입니다. '
-                                f'git rm --cached {name} 로 빼고, 받는 주소를 README에 적어 주세요.')
+                yield name, 1, ('다른 Git 저장소가 폴더째 들어 있습니다. clone한 사람에게는 빈 폴더로 보입니다. '
+                                f'git rm --cached {name} 을 실행하면 PC의 폴더는 남고 Git에서만 빠집니다. README에는 그 저장소의 주소를 적어 주세요.')
             continue
         path = pathlib.Path(name)
         if path.is_symlink() or not path.exists():
             continue
         size = path.stat().st_size / 1024 / 1024
         if size > MAX_MB:
-            yield name, 1, (f'{size:.0f}MB 파일입니다. 합치면 지워도 기록에 남아서 저장소를 받는 사람이 모두 받게 됩니다. '
-                            '드라이브에 두고 README에 주소를 적어 주세요.')
+            yield name, 1, (f'{size:.0f}MB 파일입니다. 머지하면 나중에 지워도 Git 기록에 남아서, 저장소를 clone할 때마다 같이 다운로드됩니다. '
+                            'PR에서 이 파일을 빼고 드라이브에 올린 다음, README에 링크를 적어 주세요.')
             continue
         for number, line in enumerate(path.read_bytes().split(b'\n'), 1):
             if line.startswith((b'<<<<<<< ', b'>>>>>>> ')):
-                yield name, number, '충돌 표시가 남아 있습니다. 둘 중 쓸 내용만 남기고 표시를 지워 주세요.'
+                yield name, number, '충돌 표시가 남아 있습니다. 필요한 코드만 남기고 표시를 지워 주세요.'
                 break
 
 

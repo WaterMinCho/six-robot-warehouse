@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Nav2의 warehouse.sdf(Apache-2.0)에 스터디 물건을 더함.
+<!-- Nav2의 warehouse.sdf(Apache-2.0)에 스터디에서 쓸 모델을 추가함.
      https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation/blob/jazzy/nav2_minimal_tb4_sim/worlds/warehouse.sdf -->
 <sdf version='1.7'>
   <world name='warehouse'>
