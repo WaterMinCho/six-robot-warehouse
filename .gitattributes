@@ -1,0 +1,9 @@
+# 윈도우에서 올려도 우분투에서 바로 실행되게 줄바꿈을 LF로 맞춤.
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.stl binary
+*.STL binary
+*.dae text eol=lf
+*.pdf binary

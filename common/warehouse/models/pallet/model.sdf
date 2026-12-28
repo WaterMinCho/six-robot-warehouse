@@ -1,0 +1,50 @@
+<?xml version="1.0"?>
+<!-- 팔레트. 앞뒤 0.60 x 좌우 0.80 x 높이 0.144m, 10kg. 원점은 바닥면 가운데 -->
+<sdf version="1.9">
+  <model name="pallet">
+    <link name="link">
+      <pose>0 0 0.072 0 0 0</pose>
+      <inertial>
+        <mass>10</mass>
+        <inertia><ixx>0.5506</ixx><iyy>0.3173</iyy><izz>0.8333</izz></inertia>
+      </inertial>
+      <collision name="deck">
+        <pose>0 0 0.05 0 0 0</pose>
+        <geometry><box><size>0.6 0.8 0.044</size></box></geometry>
+      </collision>
+      <visual name="deck">
+        <pose>0 0 0.05 0 0 0</pose>
+        <geometry><box><size>0.6 0.8 0.044</size></box></geometry>
+        <material><ambient>0.72 0.55 0.36 1</ambient><diffuse>0.72 0.55 0.36 1</diffuse></material>
+      </visual>
+      <!-- 포크는 앞뒤 방향으로 들어감. 구멍 두 개가 각각 폭 0.25m, 높이 0.10m -->
+      <collision name="leg_left">
+        <pose>0 0.35 -0.022 0 0 0</pose>
+        <geometry><box><size>0.6 0.1 0.1</size></box></geometry>
+      </collision>
+      <visual name="leg_left">
+        <pose>0 0.35 -0.022 0 0 0</pose>
+        <geometry><box><size>0.6 0.1 0.1</size></box></geometry>
+        <material><ambient>0.72 0.55 0.36 1</ambient><diffuse>0.72 0.55 0.36 1</diffuse></material>
+      </visual>
+      <collision name="leg_middle">
+        <pose>0 0 -0.022 0 0 0</pose>
+        <geometry><box><size>0.6 0.1 0.1</size></box></geometry>
+      </collision>
+      <visual name="leg_middle">
+        <pose>0 0 -0.022 0 0 0</pose>
+        <geometry><box><size>0.6 0.1 0.1</size></box></geometry>
+        <material><ambient>0.72 0.55 0.36 1</ambient><diffuse>0.72 0.55 0.36 1</diffuse></material>
+      </visual>
+      <collision name="leg_right">
+        <pose>0 -0.35 -0.022 0 0 0</pose>
+        <geometry><box><size>0.6 0.1 0.1</size></box></geometry>
+      </collision>
+      <visual name="leg_right">
+        <pose>0 -0.35 -0.022 0 0 0</pose>
+        <geometry><box><size>0.6 0.1 0.1</size></box></geometry>
+        <material><ambient>0.72 0.55 0.36 1</ambient><diffuse>0.72 0.55 0.36 1</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

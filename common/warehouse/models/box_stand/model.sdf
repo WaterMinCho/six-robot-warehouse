@@ -1,0 +1,18 @@
+<?xml version="1.0"?>
+<!-- 라벨 상자 받침대. 0.30 x 0.30 x 0.30m. 원점은 바닥면 가운데 -->
+<sdf version="1.9">
+  <model name="box_stand">
+    <static>true</static>
+    <link name="link">
+      <collision name="box">
+        <pose>0 0 0.15 0 0 0</pose>
+        <geometry><box><size>0.3 0.3 0.3</size></box></geometry>
+      </collision>
+      <visual name="box">
+        <pose>0 0 0.15 0 0 0</pose>
+        <geometry><box><size>0.3 0.3 0.3</size></box></geometry>
+        <material><ambient>0.45 0.47 0.50 1</ambient><diffuse>0.45 0.47 0.50 1</diffuse></material>
+      </visual>
+    </link>
+  </model>
+</sdf>

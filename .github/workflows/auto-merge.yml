@@ -1,0 +1,24 @@
+# PR이 올라오면 자동 머지를 켬. 리뷰어 두 명이 승인하면 main에 합쳐짐.
+name: 자동 머지 켜기
+
+on:
+  pull_request:
+    types: [opened, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  auto-merge:
+    if: ${{ !github.event.pull_request.draft }}
+    runs-on: ubuntu-latest
+    steps:
+      # 보호 규칙이 꺼져 있으면 --auto가 리뷰 없이 바로 합치므로, 규칙이 있을 때만 켬.
+      - run: |
+          count=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[] | select(.type == "pull_request")] | length')
+          test "$count" -gt 0
+          gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ github.token }}
