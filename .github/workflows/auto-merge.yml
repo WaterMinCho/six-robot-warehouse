@@ -4,7 +4,7 @@ name: 자동 머지 켜기
 on:
   pull_request:
     branches: [main]
-    # 충돌이 난 채로 열면 opened에는 워크플로가 돌지 않아서, 충돌을 푼 커밋(synchronize)에서도 켬.
+    # 충돌이 난 채로 연 PR은 opened에 워크플로가 돌지 않음. 그래서 충돌을 푼 커밋(synchronize)에서도 켬.
     types: [opened, reopened, ready_for_review, synchronize]
 
 permissions:
@@ -17,13 +17,21 @@ jobs:
     if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
     runs-on: ubuntu-latest
     steps:
-      # 보호 규칙이 꺼져 있으면 --auto가 리뷰 없이 바로 합치므로, 규칙이 있을 때만 켬.
+      # 승인을 받게 한 규칙이 꺼져 있으면 --auto가 리뷰 없이 바로 합치므로, 규칙이 있을 때만 켬.
       - run: |
-          count=$(gh api "repos/$GITHUB_REPOSITORY/rules/branches/main" --jq '[.[] | select(.type == "pull_request")] | length')
-          test "$count" -gt 0 || { echo '::error::main 보호 규칙이 없어서 자동 머지를 켜지 않았습니다.'; exit 1; }
-          gh pr merge --auto --squash "$PR_URL"
+          approvals=$(gh api "repos/$GH_REPO/rules/branches/main" \
+            --jq '[.[] | select(.type == "pull_request") | .parameters.required_approving_review_count] | max // 0')
+          test "$approvals" -gt 0 || { echo '::error::승인을 받게 하는 main 규칙이 없어서 자동 머지를 켜지 않았습니다.'; exit 1; }
+          # 커밋을 더 올렸을 때는 한 번도 켜지 않은 PR만 켬. 사람이 일부러 껐을 수 있음.
+          if [ "$ACTION" = synchronize ] &&
+            gh api --paginate "repos/$GH_REPO/issues/$PR/timeline" --jq '.[].event' | grep -q auto_squash_enabled; then
+            exit 0
+          fi
+          gh pr merge "$PR" --auto --squash
         env:
-          PR_URL: ${{ github.event.pull_request.html_url }}
+          ACTION: ${{ github.event.action }}
+          PR: ${{ github.event.pull_request.number }}
+          GH_REPO: ${{ github.repository }}
           GH_TOKEN: ${{ github.token }}
 
       # Actions가 합친 PR은 GitHub가 브랜치를 지우지 않아서, 전에 합쳐진 것을 여기서 지움.

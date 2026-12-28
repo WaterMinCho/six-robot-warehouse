@@ -7,13 +7,14 @@ MAX_MB = 50  # GitHub가 경고하는 크기. 100MB부터는 push가 막힘.
 
 
 def find_problems():
-    submodules = pathlib.Path('.gitmodules')
-    submodules = submodules.read_text(encoding='utf-8') if submodules.exists() else ''
+    paths = subprocess.run(['git', 'config', '--file', '.gitmodules', '--get-regexp', r'\.path$'],
+                           capture_output=True, text=True).stdout
+    submodules = {line.split(' ', 1)[1] for line in paths.splitlines()}
     listed = subprocess.run(['git', 'ls-files', '--stage', '-z'], check=True, capture_output=True, text=True)
     for entry in listed.stdout.split('\0')[:-1]:
         info, name = entry.split('\t', 1)
         if info.startswith('160000'):
-            if f'path = {name}' not in submodules:
+            if name not in submodules:
                 yield name, 1, ('다른 저장소의 폴더가 통째로 들어 있습니다. 받는 사람에게는 빈 폴더로 보입니다. '
                                 f'git rm --cached {name} 로 빼고, 받는 주소를 README에 적어 주세요.')
             continue
