@@ -24,7 +24,8 @@ def find_problems():
         size = path.stat().st_size / 1024 / 1024
         if size > MAX_MB:
             yield name, 1, (f'{size:.0f}MB 파일입니다. 머지하면 나중에 지워도 Git 기록에 남아서, 저장소를 clone할 때마다 같이 다운로드됩니다. '
-                            'PR에서 이 파일을 빼고 드라이브에 올린 다음, README에 링크를 적어 주세요.')
+                            'PR에서 이 파일을 빼고 스터디의 Hugging Face 조직(https://huggingface.co/six-robot-warehouse)에 올린 다음, '
+                            'README에 링크를 적어 주세요.')
             continue
         for number, line in enumerate(path.read_bytes().split(b'\n'), 1):
             if line.startswith((b'<<<<<<< ', b'>>>>>>> ')):
