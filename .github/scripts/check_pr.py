@@ -229,16 +229,16 @@ def remove(comment):
 
 def check(number, sweep=False):
     pr = api(f'pulls/{number}')
-    # 방금 바뀐 PR은 그 변경으로 실행된 확인이 맡음. 충돌이 난 PR과 fork PR에는 그런 실행이 없어서 여기서 봄.
-    age = time.time() - datetime.datetime.fromisoformat(pr['updated_at'].replace('Z', '+00:00')).timestamp()
-    if sweep and age < 120 and pr['mergeable'] is not False and (pr['head']['repo'] or {}).get('full_name') == REPO:
-        return
-    for _ in range(10):  # 충돌이 났는지는 GitHub가 계산을 끝내야 나옴.
+    for _ in range(10):  # 충돌이 났는지는 GitHub가 계산을 끝내야 나옴. main이 바뀐 직후에는 다시 계산함.
         if pr['state'] != 'open' or pr['draft'] or pr['mergeable'] is not None:
             break
         time.sleep(3)
         pr = api(f'pulls/{number}')
     if pr['state'] != 'open' or pr['draft']:
+        return
+    # 방금 바뀐 PR은 그 변경으로 실행된 확인이 맡음. 충돌이 난 PR과 fork PR에는 그런 실행이 없어서 여기서 봄.
+    age = time.time() - datetime.datetime.fromisoformat(pr['updated_at'].replace('Z', '+00:00')).timestamp()
+    if sweep and age < 120 and pr['mergeable'] is not False and (pr['head']['repo'] or {}).get('full_name') == REPO:
         return
     problems = list(find_problems(pr))
     print(f'#{number} 고칠 것 {len(problems)}개', *(text for _, text in problems), sep='\n- ')
