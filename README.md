@@ -102,37 +102,6 @@ gz service -s /world/warehouse/set_pose --req 'name: "pallet_2", position: {x: 5
 
 `common` 폴더(월드, 공용 모델, 통합 launch)는 @WaterMinCho가 관리합니다. 수정할 것이 있으면 요청해 주세요.
 
-## PR 올리는 방법
-
-본인 폴더만 수정하고, 작업마다 브랜치를 새로 만들어 주세요. 아래는 지게차에 포크 관절을 추가하는 예시입니다.
-
-```bash
-cd ~/warehouse_ws/src/six-robot-warehouse
-git switch main
-git pull
-git switch -c forklift/fork-joint
-
-# 수정하고 실행해 본 다음
-git add ForkLift
-git commit -m "포크 관절 추가"
-git push -u origin forklift/fork-joint
-```
-
-- 저장소 첫 화면에서 `Compare & pull request`를 누르고, 제목은 `forklift: 포크 관절 추가`처럼 적어 주세요.
-- 리뷰어 두 명이 승인하고 `기본 검사`를 통과하면 `main`에 자동으로 머지됩니다.
-- `기본 검사`는 빌드, launch, URDF 오류와 50MB가 넘는 파일을 확인합니다. 빨간 X가 뜨면 눌러서 이유를 확인하고, 고쳐서 같은 브랜치에 push하세요.
-- 브랜치나 PR에 고칠 곳이 있으면 `PR 확인`이 댓글로 알려 줍니다. 머지를 막지는 않습니다.
-
-처음 한 번은 GitHub에 로그인하고 커밋에 넣을 이름과 메일을 설정하세요. 커밋에 넣은 메일은 공개되므로, GitHub의 Settings → Emails에서 `Keep my email addresses private`를 켜 두세요. 아래 명령어는 본인 아이디와 GitHub가 주는 noreply 주소를 넣습니다. 마지막 줄을 실행해 두면 `main`에서 바로 커밋하는 실수를 막아 줍니다.
-
-```bash
-sudo apt install gh
-gh auth login -h github.com -p https -w
-git config user.name "$(gh api user --jq .login)"
-git config user.email "$(gh api user --jq '"\(.id)+\(.login)@users.noreply.github.com"')"
-git config core.hooksPath .githooks
-```
-
 ## 출처와 라이선스
 
 코드는 Apache-2.0 라이선스입니다. 월드는 [Nav2의 warehouse.sdf](https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation/blob/jazzy/nav2_minimal_tb4_sim/worlds/warehouse.sdf)(Apache-2.0)에 공용 모델을 추가해서 만들었습니다.
