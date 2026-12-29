@@ -12,6 +12,8 @@ ros2 launch warehouse all.launch.py robots:=wall_e
 
 길이 x 폭 x 높이가 0.6 x 0.61 x 1.46m입니다.
 
+앞쪽에 길이 0.5m인 팔이 좌우에 하나씩 있습니다. 두 팔로 상자를 양옆에서 받쳐 듭니다.
+
 ## 토픽
 
 | 이름 | 방향 | 타입 | 내용 |
