@@ -4,8 +4,9 @@ name: 자동 머지 켜기
 on:
   pull_request:
     branches: [main]
-    # 충돌이 난 채로 연 PR은 opened에 워크플로가 돌지 않음. 그래서 충돌을 푼 커밋(synchronize)에서도 켬.
-    types: [opened, reopened, ready_for_review, synchronize]
+    # 충돌이 난 채로 연 PR은 opened에 워크플로가 실행되지 않음. 그래서 충돌을 푼 커밋(synchronize)에서도 켬.
+    # 합칠 곳을 main으로 바꾼 PR은 edited로 알 수 있음.
+    types: [opened, reopened, ready_for_review, synchronize, edited]
 
 permissions:
   contents: write
@@ -13,8 +14,10 @@ permissions:
 
 jobs:
   auto-merge:
-    # 팀원이 아닌 사람이 fork에서 올린 PR은 사람이 보고 합침.
-    if: ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository }}
+    # 팀원이 아닌 사람이 fork에서 올린 PR은 사람이 보고 합침. 제목이나 본문만 고친 edited는 건너뜀.
+    if: >-
+      ${{ !github.event.pull_request.draft && github.event.pull_request.head.repo.full_name == github.repository
+      && (github.event.action != 'edited' || github.event.changes.base) }}
     runs-on: ubuntu-latest
     steps:
       # 승인을 받게 한 규칙이 꺼져 있으면 --auto가 리뷰 없이 바로 합치므로, 규칙이 있을 때만 켬.
@@ -22,11 +25,14 @@ jobs:
           approvals=$(gh api "repos/$GH_REPO/rules/branches/main" \
             --jq '[.[] | select(.type == "pull_request") | .parameters.required_approving_review_count] | max // 0')
           test "$approvals" -gt 0 || { echo '::error::승인을 받게 하는 main 규칙이 없어서 자동 머지를 켜지 않았습니다.'; exit 1; }
-          # 커밋을 더 올렸을 때는 한 번도 켜지 않은 PR만 켬. 사람이 일부러 껐을 수 있음.
-          if [ "$ACTION" = synchronize ] &&
-            gh api --paginate "repos/$GH_REPO/issues/$PR/timeline" --jq '.[].event' | grep -q auto_squash_enabled; then
-            exit 0
+          # 커밋을 더 올리거나 합칠 곳을 바꿨을 때는 한 번도 켜지 않은 PR만 켬. 사람이 일부러 껐을 수 있음.
+          if [[ "$ACTION" =~ ^(synchronize|edited)$ ]]; then
+            events=$(gh api --paginate "repos/$GH_REPO/issues/$PR/timeline" --jq '.[].event')
+            ! grep -q auto_squash_enabled <<< "$events" || exit 0
           fi
+          # 기다리는 사이에 닫히거나 합칠 곳이 바뀐 PR은 켜지 않음. 규칙이 없는 브랜치로 가는 PR에 --auto를 주면 바로 합쳐짐.
+          now=$(gh pr view "$PR" --json state,baseRefName,isDraft --jq '"\(.state) \(.baseRefName) \(.isDraft)"')
+          test "$now" = 'OPEN main false' || exit 0
           gh pr merge "$PR" --auto --squash
         env:
           ACTION: ${{ github.event.action }}
@@ -37,9 +43,12 @@ jobs:
       # Actions가 합친 PR은 GitHub가 브랜치를 지우지 않아서, 전에 합쳐진 것을 여기서 지움.
       - continue-on-error: true
         run: |
-          gh pr list --state merged --limit 30 --json headRefName,headRefOid,isCrossRepository \
+          # 다른 PR이 합칠 곳으로 고른 브랜치는, 그 PR이 합칠 곳을 main으로 바꿀 때까지 남겨 둠.
+          bases=$(gh pr list --state open --limit 100 --json baseRefName --jq '.[].baseRefName')
+          gh pr list --state merged --base main --limit 30 --json headRefName,headRefOid,isCrossRepository \
             --jq '.[] | select(.isCrossRepository | not) | "\(.headRefName) \(.headRefOid)"' |
           while read -r branch merged; do
+            ! grep -qxF "$branch" <<< "$bases" || continue
             now=$(gh api "repos/$GH_REPO/git/ref/heads/$branch" --jq .object.sha 2>/dev/null) || continue
             # 합친 뒤에 커밋을 더 올린 브랜치는 남겨 둠.
             test "$now" != "$merged" || gh api -X DELETE "repos/$GH_REPO/git/refs/heads/$branch"

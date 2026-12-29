@@ -92,3 +92,11 @@ rviz2 --ros-args -r /tf:=/forklift/tf -r /tf_static:=/forklift/tf_static
 ## 센서
 
 월드에는 카메라, 라이다, IMU용 플러그인만 들어 있습니다. 접촉, 힘·토크, 고도계 센서를 쓰려면 `common` 폴더의 월드에 플러그인을 추가해야 하니 @WaterMinCho에게 알려 주세요.
+
+## 다른 패키지를 쓸 때
+
+코드나 launch에서 새 ROS 패키지를 쓰면 본인 폴더의 `package.xml`에 적어 주세요. 적어 두면 다른 분이 `rosdep install`을 실행할 때 같이 설치됩니다.
+
+```xml
+<exec_depend>nav2_bringup</exec_depend>
+```
