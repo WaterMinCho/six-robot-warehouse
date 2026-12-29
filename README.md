@@ -102,10 +102,16 @@ gz service -s /world/warehouse/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs
 
 `common` 폴더(월드, 공용 모델, 통합 launch)는 @WaterMinCho가 관리합니다. 수정할 것이 있으면 요청해 주세요.
 
+## 본인 폴더의 README
+
+자유롭게 쓰시면 됩니다. 아래 내용은 해당할 때 꼭 적어 주세요.
+
+- 외부 코드나 모델을 사용했다면 출처와 라이선스
+- 50MB가 넘는 파일(학습 모델, 학습 데이터, rosbag)은 저장소 대신 [스터디의 Hugging Face 조직](https://huggingface.co/six-robot-warehouse)에 올리고, 그 링크
+- `rosdep install`로 설치되지 않는 패키지가 있으면 설치 방법
+
 ## 출처와 라이선스
 
 코드는 Apache-2.0 라이선스입니다. 월드는 [Nav2의 warehouse.sdf](https://github.com/ros-navigation/nav2_minimal_turtlebot_simulation/blob/jazzy/nav2_minimal_tb4_sim/worlds/warehouse.sdf)(Apache-2.0)에 공용 모델을 추가해서 만들었습니다.
 
 건물, 선반, 의자, 사람 모델은 실행할 때 [Gazebo Fuel](https://app.gazebosim.org/fuel)에서 다운로드합니다. 건물과 큰 선반은 CC BY-NC-ND 4.0이라서 수정한 파일을 올리면 안 됩니다. 작은 선반은 CC BY-NC 4.0, 의자 두 종류와 통화하는 사람은 CC BY 4.0, 나머지는 CC0입니다.
-
-외부 코드나 모델을 사용했다면 본인 폴더의 README에 출처와 라이선스를 적어 주세요.
