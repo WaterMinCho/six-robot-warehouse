@@ -140,7 +140,7 @@ def find_problems(pr):
             what = '다른 로봇의 폴더가' if claimed else '로봇 폴더 여러 개가 함께'
             yield 'folder', f'**{what} 바뀌었습니다: {listed(others)}** 본인 폴더 밖에서 바꾼 파일은 되돌려 주세요. {undo(first, others)}'
         if common:
-            yield 'common', (f'**공용 파일이 바뀌었습니다: {listed(common)}** 공용 파일은 민수가 관리합니다. '
+            yield 'common', (f'**공용 파일이 바뀌었습니다: {listed(common)}** 공용 파일은 `WaterMinCho`가 관리합니다. '
                              f'이 PR에서는 되돌리고, 필요한 내용을 채널에 알려 주세요. {undo(first, common)}')
 
     hint = (next(iter(touched)) if len(touched) == 1 else branch or title or '로봇이름').lower()
