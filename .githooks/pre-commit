@@ -1,0 +1,6 @@
+#!/bin/sh
+# main에서 커밋하면 push가 거절되므로, 커밋하기 전에 알려 줌.
+if [ "$(git symbolic-ref --short -q HEAD)" = main ]; then
+  echo 'main에서는 커밋할 수 없습니다. 새 브랜치를 만든 다음 다시 커밋해 주세요.' >&2
+  exit 1
+fi

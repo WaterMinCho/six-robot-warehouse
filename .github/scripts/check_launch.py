@@ -51,8 +51,8 @@ for package_xml in sorted(root.glob('*/*/package.xml')):
         if missing:
             # 검사 서버에 없는 패키지도 본인 PC에는 있을 수 있어서 막지 않음.
             comment('warning', f'{missing[1]} 패키지가 검사 서버에 없습니다',
-                    '그래서 이 파일은 검사하지 못했습니다. 패키지 이름이 맞으면 고치지 않아도 됩니다. '
-                    '이 패키지를 설치하지 않은 PC에서는 이 로봇이 실행에서 제외되니, 본인 폴더의 README에 설치 방법을 적어 주세요.', source)
+                    '그래서 이 파일은 검사하지 못했습니다. 패키지 이름이 맞으면 본인 폴더의 package.xml에 '
+                    f'<exec_depend>{missing[1]}</exec_depend>를 적어 주세요. 적어 두면 rosdep install이 다른 PC에도 설치합니다.', source)
             continue
         failed = True
         lines = (re.findall(re.escape(file.name) + r'", line (\d+)', output)

@@ -1,0 +1,37 @@
+# 브랜치와 PR에서 고칠 것을 찾아 댓글로 알려 줌. 의견이라서 머지를 막지 않음.
+name: PR 확인
+
+on:
+  pull_request:
+    types: [opened, reopened, edited, synchronize, ready_for_review]
+  # 충돌이 난 PR에는 위의 pull_request가 실행되지 않고, 다른 PR이 합쳐져서 생긴 충돌에는 이벤트가 없음.
+  # fork에서 온 PR에는 댓글을 쓸 권한이 없음. 이 세 가지는 10분마다 열린 PR을 모두 확인해서 알려 줌.
+  schedule:
+    - cron: '3-59/10 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: write
+
+# 같은 PR을 동시에 두 번 확인하지 않음. 실행 중인 것은 끝까지 두고, 기다리는 것은 가장 나중 것만 남김.
+concurrency:
+  group: pr-check-${{ github.event.pull_request.number || 'all' }}
+
+jobs:
+  pr-check:
+    name: PR 확인
+    if: ${{ github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # 확인하는 코드는 PR에 든 것이 아니라 main에 있는 것을 씀.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - run: python3 .github/scripts/check_pr.py $PR
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
