@@ -1,11 +1,11 @@
 # 폴더 주인과 지정 리뷰어 두 명. PR을 올리면 리뷰 요청이 자동으로 감.
 # 맡는 사람이 바뀌면 여기만 고치면 됨.
 # 맨 윗줄은 아래에 없는 폴더(common, docs, .github)와 맨 위 파일에 적용됨.
-*                 @WaterMinCho @michae18
+*                 @WaterMinCho @zbnerd @michae18
 
-/Quaclon/         @WaterMinCho @michae18
-/ForkLift/        @michae18 @WaterMinCho
-/TowBot/          @michae18 @WaterMinCho
-/LeRobot_SO101/   @michae18 @WaterMinCho
-/M0609/           @WaterMinCho @michae18
-/Wall_E/          @WaterMinCho @michae18
+/Quaclon/         @livenowliyya @WaterMinCho @Pseudo-Kamita
+/ForkLift/        @Pseudo-Kamita @michae18 @wsn2046-crypto
+/TowBot/          @michae18 @Pseudo-Kamita @zbnerd
+/LeRobot_SO101/   @zbnerd @wsn2046-crypto @livenowliyya
+/M0609/           @wsn2046-crypto @WaterMinCho @livenowliyya
+/Wall_E/          @WaterMinCho @zbnerd @michae18
