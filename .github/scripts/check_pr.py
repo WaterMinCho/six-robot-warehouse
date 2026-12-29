@@ -1,4 +1,5 @@
 """브랜치와 PR에서 고칠 것을 찾아 PR에 댓글 하나로 알려 줌. PR에 든 코드는 받지도 실행하지도 않음."""
+import datetime
 import functools
 import json
 import os
@@ -213,8 +214,24 @@ def commit_problems(pr, changed):
     return borrowed, merged
 
 
-def check(number):
+def marked(number):
+    return [comment for comment in pages(f'issues/{number}/comments?per_page=100')
+            if comment['user']['login'] == 'github-actions[bot]' and comment['body'].startswith(MARK)]
+
+
+def remove(comment):
+    try:
+        api(f'issues/comments/{comment["id"]}', '-X', 'DELETE')
+    except RuntimeError:  # 같은 때에 실행된 확인이 먼저 지웠음.
+        pass
+
+
+def check(number, sweep=False):
     pr = api(f'pulls/{number}')
+    # 방금 바뀐 PR은 그 변경으로 실행된 확인이 맡음. 충돌이 난 PR과 fork PR에는 그런 실행이 없어서 여기서 봄.
+    age = time.time() - datetime.datetime.fromisoformat(pr['updated_at'].replace('Z', '+00:00')).timestamp()
+    if sweep and age < 120 and pr['mergeable'] is not False and (pr['head']['repo'] or {}).get('full_name') == REPO:
+        return
     for _ in range(10):  # 충돌이 났는지는 GitHub가 계산을 끝내야 나옴.
         if pr['state'] != 'open' or pr['draft'] or pr['mergeable'] is not None:
             break
@@ -225,8 +242,7 @@ def check(number):
     problems = list(find_problems(pr))
     print(f'#{number} 고칠 것 {len(problems)}개', *(text for _, text in problems), sep='\n- ')
 
-    olds = [comment for comment in pages(f'issues/{number}/comments?per_page=100')
-            if comment['user']['login'] == 'github-actions[bot]' and comment['body'].startswith(MARK)]
+    olds = marked(number)
     old = olds[-1] if olds else None
     marks = set(old['body'].splitlines()[0].split()) if old else set()
     if pr['mergeable'] is None and 'conflict' in marks:
@@ -234,8 +250,8 @@ def check(number):
     now = api(f'pulls/{number}')
     if any(now[key] != pr[key] for key in ('state', 'draft', 'title', 'body')) or any(now[key]['ref'] != pr[key]['ref'] or now[key]['sha'] != pr[key]['sha'] for key in ('head', 'base')):
         return  # 확인하는 사이에 PR이 바뀌었으면, 그 변경으로 실행된 확인이 댓글을 씀.
-    for extra in olds[:-1]:  # 동시에 실행된 확인이 겹쳐서 남긴 댓글
-        api(f'issues/comments/{extra["id"]}', '-X', 'DELETE')
+    for extra in olds[:-1]:  # 전에 겹쳐서 남은 댓글
+        remove(extra)
     if not problems and not old:
         return
     kinds = sorted({kind for kind, _ in problems})
@@ -254,14 +270,16 @@ def check(number):
         return
     api(f'issues/{number}/comments', '-f', f'body={body}')
     if old:
-        api(f'issues/comments/{old["id"]}', '-X', 'DELETE')
+        remove(old)
+    for extra in marked(number)[1:]:  # 같은 때에 실행된 확인도 댓글을 남겼으면 먼저 남긴 것만 둠.
+        remove(extra)
 
 
 def main(numbers):
     failed = False
     for number in numbers or [pr['number'] for pr in pulls('open') if not pr['draft']]:
         try:
-            check(number)
+            check(number, sweep=not numbers)
         except Exception as error:  # 한 PR을 확인하지 못해도 나머지는 확인함.
             failed = True
             print(f'#{number} 확인하지 못함: {error}')
