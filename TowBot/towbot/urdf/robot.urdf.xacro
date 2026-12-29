@@ -26,4 +26,20 @@
       <inertia ixx="2.9667" ixy="0" ixz="0" iyy="16.9667" iyz="0" izz="18.2667"/>
     </inertial>
   </link>
+
+  <link name="trailer">
+    <visual><geometry><box size="1.2 0.8 0.1"/></geometry></visual>
+    <collision><geometry><box size="1.2 0.8 0.1"/></geometry></collision>
+    <inertial>
+      <mass value="15"/>
+      <inertia ixx="0.8125" ixy="0" ixz="0" iyy="1.8125" iyz="0" izz="2.6"/>
+    </inertial>
+  </link>
+  <joint name="trailer_joint" type="revolute">
+    <parent link="base_link"/>
+    <child link="trailer"/>
+    <origin xyz="${-length / 2 - 0.7} 0 0"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="-0.8" upper="0.8" effort="100" velocity="1.0"/>
+  </joint>
 </robot>
