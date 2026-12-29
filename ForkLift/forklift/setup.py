@@ -36,6 +36,6 @@ setup(
     license='Apache-2.0',
     entry_points={
         # 노드를 만들면 여기에 '실행파일 이름 = forklift.파일 이름:main'을 추가함.
-        'console_scripts': [],
+        'console_scripts': ['battery = forklift.battery:main'],
     },
 )

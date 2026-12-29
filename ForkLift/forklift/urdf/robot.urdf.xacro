@@ -26,4 +26,20 @@
       <inertia ixx="21.3333" ixy="0" ixz="0" iyy="32.0667" iyz="0" izz="19.2667"/>
     </inertial>
   </link>
+
+  <link name="fork">
+    <visual><geometry><box size="0.6 0.5 0.05"/></geometry></visual>
+    <collision><geometry><box size="0.6 0.5 0.05"/></geometry></collision>
+    <inertial>
+      <mass value="10"/>
+      <inertia ixx="0.2104" ixy="0" ixz="0" iyy="0.3021" iyz="0" izz="0.5083"/>
+    </inertial>
+  </link>
+  <joint name="fork_joint" type="prismatic">
+    <parent link="base_link"/>
+    <child link="fork"/>
+    <origin xyz="${length / 2 + 0.3} 0 ${0.05 - height / 2}"/>
+    <axis xyz="0 0 1"/>
+    <limit lower="0" upper="1.2" effort="2000" velocity="0.3"/>
+  </joint>
 </robot>
