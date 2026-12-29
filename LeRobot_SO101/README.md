@@ -22,3 +22,5 @@ ros2 launch warehouse all.launch.py robots:=lerobot_so101
 ## 외부 코드와 모델
 
 아직 없습니다. 추가하면 링크와 라이선스를 적어 주세요.
+
+시험: 합쳐진 브랜치에서 이어서 작업함.
