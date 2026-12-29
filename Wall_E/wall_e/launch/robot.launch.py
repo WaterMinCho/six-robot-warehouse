@@ -37,4 +37,5 @@ def generate_launch_description():
             ],
         ),
         # 본인 노드와 브리지는 여기에 추가함.
+        Node(package=NAME, executable='stack', parameters=[{'use_sim_time': True}]),
     ])
