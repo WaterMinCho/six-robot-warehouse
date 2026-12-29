@@ -144,17 +144,18 @@ def find_problems(pr):
                              f'이 PR에서는 되돌리고, 필요한 내용을 채널에 알려 주세요. {undo(first, common)}')
 
     hint = (next(iter(touched)) if len(touched) == 1 else branch or title or '로봇이름').lower()
+    named = touched & {branch, title}  # 브랜치와 제목에 적은 로봇 가운데 실제로 파일이 바뀐 쪽
     if not ref.startswith('revert-'):  # GitHub의 Revert 버튼으로 만든 PR은 이름을 그대로 둠.
         if not title:
             yield 'title', (f'**PR 제목을 `{hint}: 작업 내용` 형식으로 적어 주세요.** 합쳐지면 이 제목이 {MAIN}의 커밋 이름이 됩니다. '
                             '제목 옆의 연필 아이콘을 누르면 바꿀 수 있습니다.')
-        elif branch and branch != title and touched != {title}:
-            fix = f'바뀐 파일은 `{branch}` 폴더에 있으니, 제목 옆의 연필 아이콘을 눌러 제목을 `{branch.lower()}: 작업 내용`으로' if touched == {branch} else '어느 로봇의 작업인지 확인하고, 제목 옆의 연필 아이콘을 눌러 제목을'
+        elif branch and branch != title and named != {title}:
+            fix = f'바뀐 파일은 `{branch}` 폴더에 있으니, 제목 옆의 연필 아이콘을 눌러 제목을 `{branch.lower()}: 작업 내용`으로' if named == {branch} else '어느 로봇의 작업인지 확인하고, 제목 옆의 연필 아이콘을 눌러 제목을'
             yield 'title', f'**제목과 브랜치 이름의 로봇이 다릅니다(제목 {code(title.lower())}, 브랜치 {code(branch.lower())}).** {fix} 고쳐 주세요.'
         if not branch:
             yield 'branch', (f'**브랜치 이름이 `로봇이름/작업-이름` 형식이 아닙니다: {code(ref)}** '
                              f'이 PR은 그대로 진행하고, 다음 브랜치부터 `{hint}/작업-이름`처럼 띄어쓰기 없이 만들어 주세요.')
-        elif title and branch != title and touched == {title}:
+        elif title and branch != title and named == {title}:
             yield 'branch', (f'**제목과 브랜치 이름의 로봇이 다릅니다(제목 {code(title.lower())}, 브랜치 {code(branch.lower())}).** '
                              f'바뀐 파일은 `{title}` 폴더에 있습니다. 이 PR은 그대로 진행하고, 다음 브랜치부터 `{title.lower()}/작업-이름`처럼 만들어 주세요.')
     text = re.sub(r'<!--.*?-->', '', pr['body'] or '', flags=re.S)
