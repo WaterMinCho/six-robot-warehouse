@@ -205,7 +205,7 @@ def commit_problems(pr, changed):
                            'push해서 PR을 새로 올리고 이 PR은 닫아 주세요.')
 
     if conflict:
-        base = pr['base']['sha']
+        base = pr['base']['sha']  # 시험
         start = api(f'compare/{base}...{head["sha"]}?per_page=1')['merge_base_commit']['sha']
         both = changed & {file['filename'] for file in api(f'compare/{start}...{base}').get('files', [])}
         where = f'양쪽에서 바뀐 파일은 {listed(both)}입니다. ' if both else ''
