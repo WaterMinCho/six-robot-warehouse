@@ -65,7 +65,7 @@ ros2 topic pub --once /step_done std_msgs/msg/Int32 "{data: 2}"
 앞 로봇이 옮겼어야 할 물건은 아래 명령어로 옮겨 놓으세요. 이름은 `pallet_1`, `pallet_2`, `parts_box_1`, `label_box_a`, `label_box_b`, `label_box_c`이고, z에는 물건을 놓을 바닥의 높이를 적습니다.
 
 ```bash
-gz service -s /world/warehouse/set_pose --req 'name: "pallet_2", position: {x: 5.0, y: 0.0, z: 0.3}' --timeout 5000
+gz service -s /world/warehouse/set_pose --reqtype gz.msgs.Pose --reptype gz.msgs.Boolean --req 'name: "pallet_2", position: {x: 5.0, y: 0.0, z: 0.3}' --timeout 5000
 ```
 
 ## 위치
