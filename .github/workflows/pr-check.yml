@@ -8,7 +8,7 @@ on:
   # 그런 PR은 누가 댓글을 달 때 확인함. AI 리뷰가 PR마다 요약 댓글을 남기므로 올린 직후에 실행됨.
   issue_comment:
     types: [created]
-  # 다른 PR이 합쳐져서 생긴 충돌에는 이벤트가 없어서, 10분마다 열린 PR을 모두 확인함. GitHub가 이 실행을 늦추거나 건너뛸 수 있음.
+  # 다른 PR이 합쳐져서 생긴 충돌에는 이벤트가 없어서, 10분마다 열린 PR을 모두 확인함. GitHub가 이 실행을 늦추거나 건너뛸 수 있음. (시험)
   schedule:
     - cron: '*/10 * * * *'
   workflow_dispatch:
