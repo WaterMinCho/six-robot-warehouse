@@ -36,5 +36,10 @@ def generate_launch_description():
                 '-Y', LaunchConfiguration('yaw'),
             ],
         ),
+        Node(
+            package='ros_gz_bridge',
+            executable='parameter_bridge',
+            parameters=[{'config_file': os.path.join(get_package_share_directory(NAME), 'config', 'bridge.yaml')}],
+        ),
         # 본인 노드와 브리지는 여기에 추가함.
     ])
