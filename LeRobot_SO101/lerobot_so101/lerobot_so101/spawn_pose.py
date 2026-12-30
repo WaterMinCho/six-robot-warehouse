@@ -1,28 +1,6 @@
 """Set the six arm angles once on Gazebo model creation and world reset."""
 
-import math
-from pathlib import Path
-import xml.etree.ElementTree as ET
-
-from ament_index_python.packages import get_package_share_directory
-import xacro
-
-
-def initial_pose():
-    path = Path(get_package_share_directory('lerobot_so101')) / 'urdf' / 'robot.urdf.xacro'
-    robot = ET.fromstring(xacro.process_file(str(path)).toxml())
-    targets = {
-        p.findtext('joint_name'): float(p.findtext('initial_position'))
-        for p in robot.findall('gazebo/plugin')
-        if p.find('joint_name') is not None and p.find('initial_position') is not None
-    }
-    limits = {j.get('name'): j.find('limit') for j in robot.findall("joint[@type='revolute']")}
-    if len(targets) != 6 or targets.keys() != limits.keys() or not all(
-        math.isfinite(q) and float(limits[name].get('lower')) <= q <= float(limits[name].get('upper'))
-        for name, q in targets.items()
-    ):
-        raise ValueError('SO-101 Xacro의 초기 관절 각도 6개를 확인하세요.')
-    return targets
+from .robot_description import initial_pose
 
 
 class SpawnPose:
