@@ -36,6 +36,8 @@ setup(
     license='Apache-2.0',
     entry_points={
         # 노드를 만들면 여기에 '실행파일 이름 = lerobot_so101.파일 이름:main'을 추가함.
-        'console_scripts': [],
+        'console_scripts': [
+            'so101_ready_gui = lerobot_so101.ready_gui:main',
+        ],
     },
 )

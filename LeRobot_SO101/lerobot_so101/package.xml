@@ -17,8 +17,10 @@
   <exec_depend>nav_msgs</exec_depend>
   <exec_depend>sensor_msgs</exec_depend>
   <exec_depend>tf2_msgs</exec_depend>
+  <exec_depend>warehouse</exec_depend>
   <exec_depend>launch</exec_depend>
   <exec_depend>gz_sim_vendor</exec_depend>
+  <exec_depend>gz_tools_vendor</exec_depend>
   <exec_depend>launch_ros</exec_depend>
   <exec_depend>ament_index_python</exec_depend>
 
