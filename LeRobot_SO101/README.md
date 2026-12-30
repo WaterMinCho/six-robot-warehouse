@@ -40,6 +40,25 @@ ros2 launch warehouse all.launch.py robots:=lerobot_so101
 
 6개 cmd_pos 범위는 공식 모델의 actuator ctrlrange에 맞췄습니다. wrist_flex 상한에 float32 반올림 여유 0.0000001 rad를 포함합니다. wrist_roll과 gripper의 명령 범위는 MuJoCo의 기계적 제한과 다릅니다. PBench의 gripperframe은 pbench_tcp로 추가했습니다. 기존 gripper_frame_link와 구분하세요. 연성 관절, 하중에 따른 서보 처짐과 힘 제어는 재현하지 않으므로 기록된 손끝 궤적과 실제 파지는 별도로 확인해야 합니다.
 
+## PBench RGB 카메라
+
+팀 launch로 생성하면 RGB 센서 3대가 함께 올라옵니다. 기존 주행 초기 자세와 그리퍼 좌표계는 유지합니다. 아래 토픽은 구독할 때 ROS로 전달되며 주기는 시뮬레이션 시간 기준 최대 30 Hz입니다.
+
+| 카메라 | 이미지 토픽 | 수직 시야각 |
+|---|---|---|
+| 손목 | /lerobot_so101/camera/wrist/image_raw | 90° |
+| 좌측 후방 | /lerobot_so101/camera/left_rear/image_raw | 52.5° |
+| 우측 후방 | /lerobot_so101/camera/right_rear/image_raw | 52.5° |
+
+각 image_raw는 640 × 480 sensor_msgs/msg/Image이고 같은 경로의 camera_info는 sensor_msgs/msg/CameraInfo입니다. optical_frame의 +Z는 전방, +X는 영상 오른쪽, +Y는 아래입니다. 별도 터미널에서 ROS 환경을 불러온 뒤 아래 명령으로 확인할 수 있습니다.
+
+```bash
+ros2 run rqt_image_view rqt_image_view /lerobot_so101/camera/wrist/image_raw
+ros2 topic hz /lerobot_so101/camera/left_rear/image_raw
+```
+
+손목 센서는 gripper_link 기준 (0, 0.060, -0.025) m에 있고 MuJoCo의 X축 회전 -20°와 근거리 절단면 22 mm를 적용했습니다. 좌우 센서는 0.65 m 거리에서 아래로 43.5°, 중앙으로 26° 기울어집니다. 논문의 고정식 작업 공간을 이동형 로봇에 적용하기 위해 후방 가상 카메라는 arm_base_link를 따라갑니다. 작업대가 팔 베이스와 같은 높이일 때의 상대 구도를 기준으로 합니다. 공용 작업대는 실제로 베이스보다 35.1 mm 높습니다. 카메라에 별도의 충돌 형상과 질량은 추가하지 않았습니다.
+
 ## 5단계 인계
 
 5단계 작업 로직은 추후 구현합니다. 공용 /step_done (std_msgs/msg/Int32)에서 4를 받으면 시작하고, 부품 배치와 작업 영역 이탈을 확인한 뒤 5를 발행할 계획입니다. 이 버전은 완료 신호를 보내지 않습니다.
@@ -48,4 +67,4 @@ ros2 launch warehouse all.launch.py robots:=lerobot_so101
 
 [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101)의 so101_new_calib.urdf 및 assets의 STL 13개를 사용했습니다. Apache-2.0 라이선스 전문은 lerobot_so101/meshes/LICENSE에 있습니다. 원본의 팔 관절 축, 원점과 STL을 유지했습니다. 팔 베이스 이름과 메시 경로, 색상, 감쇠를 조정하고 기존 transmission과 빈 도구 프레임의 미소 관성값을 제거했습니다. 이동 플랫폼, 받침대, Gazebo 플러그인과 ROS 브리지를 추가했습니다.
 
-[PBench-VLA-Sim](https://github.com/PBench-Team/PBench-VLA-Sim) 프로젝트의 [SO-101 명령 범위와 TCP](https://github.com/PBench-Team/PBench-VLA-Sim/blob/main/tasks/assets/robotstudio_so101/so101.xml)를 참고했습니다. 원본 코드와 모델은 Apache-2.0입니다.
+[PrototypeBench 논문 표 D1](https://arxiv.org/html/2612.13404v1)과 [PBench-VLA-Sim](https://github.com/PBench-Team/PBench-VLA-Sim) 프로젝트의 [카메라 설정](https://github.com/PBench-Team/PBench-VLA-Sim/blob/main/tasks/common/scene_base.py), [SO-101 명령 범위와 TCP](https://github.com/PBench-Team/PBench-VLA-Sim/blob/main/tasks/assets/robotstudio_so101/so101.xml)를 참고했습니다. 원본 코드와 모델은 Apache-2.0입니다.
