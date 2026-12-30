@@ -1,6 +1,7 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lerobot_so101">
   <xacro:include filename="so101.xacro"/>
+  <xacro:include filename="pbench_cameras.xacro"/>
   <xacro:property name="palette" value="${dict(violet='0.478 0.282 0.769 1', ink='0.105 0.122 0.175 1', tire='0.050 0.057 0.078 1', alloy='0.70 0.75 0.83 1', shell='0.91 0.93 0.97 1', ice='0.22 0.96 1 1', red='0.94 0.12 0.07 1', gold='0.99 0.61 0.025 1')}"/>
   <xacro:property name="radius" value="0.080"/>
   <xacro:property name="track" value="0.440"/>

@@ -221,6 +221,12 @@
     </collision>
   </link>
   <link name="gripper_link">
+    <!-- Visual support for the wrist sensor. No new contact surfaces. -->
+    <visual>
+      <origin xyz="0 0.036 -0.015"/>
+      <geometry><box size="0.020 0.046 0.006"/></geometry>
+      <material name="pbench_support"><color rgba="0.14 0.16 0.22 1"/></material>
+    </visual>
     <inertial>
       <origin xyz="0.000213627 0.000245138 -0.025187" rpy="0 0 0" />
       <mass value="0.087" />
