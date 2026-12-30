@@ -14,6 +14,7 @@ on:
   # 위에서 놓친 PR을 가끔 다시 확인함. GitHub는 자주 도는 예약 실행을 몇 시간에 한 번만 실행하기도 함.
   schedule:
     - cron: '*/10 * * * *'
+  # 워크플로 토큰으로 켠 자동 머지로 합쳐지면 위의 push가 실행되지 않아서 after-auto-merge.yml이 이 이벤트로 실행시킴.
   workflow_dispatch:
 
 permissions:
