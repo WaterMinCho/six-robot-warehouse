@@ -12,6 +12,27 @@ ros2 launch warehouse all.launch.py robots:=lerobot_so101
 
 공용 launch는 이 패키지의 `launch/robot.launch.py`를 호출합니다. Gazebo Harmonic에서 SO-101을 생성하거나 월드를 초기화할 때 `lerobot_so101.spawn_pose`가 Xacro에 지정된 6개 관절의 초기 목표 각도를 한 번에 설정합니다. 이후에는 기존 위치 제어기가 명령을 받습니다. 콘솔에 `SO-101 초기 관절 6개 설정 완료`가 출력되는지 확인하세요.
 
+### 화면 표시 문제를 진단할 때만 GUI를 늦게 열기
+
+본인이 실행한 기존 Gazebo를 종료한 뒤 아래 명령 중 하나를 실행합니다. 첫 줄은 SO-101 단독 실행이고 두 번째 줄은 6대 통합 실행입니다.
+
+```bash
+ros2 launch lerobot_so101 warehouse.launch.py
+ros2 launch lerobot_so101 warehouse.launch.py robots:=all
+```
+
+두 명령 모두 공용 `all.launch.py`로 창고 서버 하나를 먼저 시작합니다. Gazebo의 `/lerobot_so101/joint_states`에서 6개 관절이 Xacro 초기 목표와 각각 0.05 rad 미만으로 차이 나는지 2회 연속 확인한 뒤 GUI를 엽니다. GUI가 열릴 때까지 팔에 명령을 보내지 마세요. 약 75초 안에 초기 자세를 확인하지 못하면 GUI가 열리지 않습니다.
+
+시뮬레이션을 종료할 때는 실행한 터미널에서 `Ctrl+C`를 누르세요. GUI만 닫거나 초기 자세 확인이 시간 초과되면 서버와 ROS 노드는 계속 실행됩니다.
+
+공용 launch를 직접 호출할 때도 아래처럼 같은 동작을 선택할 수 있습니다. 옵션이 없으면 기존 실행 방식을 유지합니다.
+
+```bash
+ros2 launch warehouse all.launch.py robots:=lerobot_so101 gz_flags:="-s -r" so101_gui:=true
+```
+
+GUI 기본 렌더러는 `ogre2`입니다. 화면 문제를 진단할 때는 명령 끝에 `so101_engine:=ogre`를 추가할 수 있습니다. 이 렌더러로 종료할 때 GUI 충돌이 관찰된 적이 있습니다.
+
 ## 모델
 
 - 주행 목표 자세에서 길이 0.400 m, 폭 0.500 m, 높이 약 0.675 m입니다. 팔이 펴지면 이 범위를 벗어납니다. 팔을 움직이기 전에 전방에 여유 공간을 두세요.
