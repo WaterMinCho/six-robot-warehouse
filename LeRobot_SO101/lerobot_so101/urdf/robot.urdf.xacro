@@ -1,29 +1,129 @@
 <?xml version="1.0"?>
-<!-- 크기만 맞춘 박스 모델임. 이 파일을 본인 로봇으로 바꾸면 됨 -->
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro" name="lerobot_so101">
-  <xacro:property name="length" value="0.4"/>
-  <xacro:property name="width" value="0.5"/>
-  <xacro:property name="height" value="0.7"/>
-
-  <!-- 바닥에 닿는 점 -->
+  <xacro:include filename="so101.xacro"/>
+  <xacro:property name="palette" value="${dict(violet='0.478 0.282 0.769 1', ink='0.105 0.122 0.175 1', tire='0.050 0.057 0.078 1', alloy='0.70 0.75 0.83 1', shell='0.91 0.93 0.97 1', ice='0.22 0.96 1 1', red='0.94 0.12 0.07 1', gold='0.99 0.61 0.025 1')}"/>
+  <xacro:property name="radius" value="0.080"/>
+  <xacro:property name="track" value="0.440"/>
+  <xacro:macro name="trim" params="xyz size color">
+    <visual>
+      <origin xyz="${xyz}"/>
+      <geometry><box size="${size}"/></geometry>
+      <material name="${color}"><color rgba="${palette[color]}"/></material>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="disk" params="xyz r h color tilt:=0">
+    <visual>
+      <origin xyz="${xyz}" rpy="${tilt} 0 0"/>
+      <geometry><cylinder radius="${r}" length="${h}"/></geometry>
+      <material name="${color}"><color rgba="${palette[color]}"/></material>
+    </visual>
+  </xacro:macro>
+  <xacro:macro name="guard" params="xyz size">
+    <collision><origin xyz="${xyz}"/><geometry><box size="${size}"/></geometry></collision>
+  </xacro:macro>
   <link name="base_footprint"/>
   <joint name="base_joint" type="fixed">
-    <parent link="base_footprint"/>
-    <child link="base_link"/>
-    <origin xyz="0 0 ${height / 2}"/>
+    <parent link="base_footprint"/><child link="base_link"/><origin xyz="0 0 0.10"/>
   </joint>
-
+  <!-- Base coordinates are measured from 100 mm above the floor. -->
   <link name="base_link">
-    <visual>
-      <geometry><box size="${length} ${width} ${height}"/></geometry>
-      <material name="body"><color rgba="0.478 0.282 0.769 1"/></material>
-    </visual>
-    <collision>
-      <geometry><box size="${length} ${width} ${height}"/></geometry>
-    </collision>
     <inertial>
-      <mass value="15"/>
-      <inertia ixx="0.925" ixy="0" ixz="0" iyy="0.8125" iyz="0" izz="0.5125"/>
+      <origin xyz="0 0 0.042"/><mass value="12"/>
+      <inertia ixx="0.241" ixy="0" ixz="0" iyy="0.219" iyz="0" izz="0.298"/>
     </inertial>
+    <xacro:trim xyz="0 0 -0.003" size="0.374 0.364 0.106" color="ink"/>
+    <xacro:trim xyz="0 0 0.030" size="0.398 0.377 0.052" color="violet"/>
+    <xacro:trim xyz="0 0 0.061" size="0.384 0.376 0.011" color="ink"/>
+    <xacro:trim xyz="0 0 0.083" size="0.394 0.420 0.034" color="shell"/>
+    <xacro:trim xyz="0.197 0 0.078" size="0.005 0.324 0.022" color="ink"/>
+    <xacro:trim xyz="0.1995 0 0.078" size="0.001 0.198 0.006" color="ice"/>
+    <xacro:trim xyz="0 0 0.103" size="0.349 0.364 0.006" color="alloy"/>
+    <xacro:disk xyz="0 0 0.119" r="0.123" h="0.026" color="ink"/>
+    <xacro:disk xyz="0 0 0.138" r="0.104" h="0.012" color="violet"/>
+    <xacro:disk xyz="0 0 0.212" r="0.086" h="0.136" color="shell"/>
+    <xacro:disk xyz="0 0 0.276" r="0.087" h="0.013" color="violet"/>
+    <xacro:disk xyz="0 0 0.291" r="0.091" h="0.017" color="ink"/>
+    <xacro:disk xyz="0 0 0.306" r="0.100" h="0.013" color="alloy"/>
+    <xacro:disk xyz="-0.143 0.145 0.110" r="0.024" h="0.008" color="gold"/>
+    <xacro:disk xyz="-0.143 0.145 0.122" r="0.015" h="0.016" color="red"/>
+    <xacro:macro name="side" params="s">
+      <xacro:trim xyz="0.1995 ${s*0.14} 0.029" size="0.001 0.048 0.012" color="gold"/>
+      <xacro:trim xyz="0 ${s*0.195} 0.101" size="0.290 0.014 0.004" color="ink"/>
+      <xacro:trim xyz="0 ${s*0.211} 0.084" size="0.100 0.003 0.012" color="violet"/>
+      <xacro:trim xyz="${s*0.15} 0 -0.066" size="0.053 0.046 0.023" color="ink"/>
+      <visual><origin xyz="${s*0.15} 0 -0.076"/><geometry><sphere radius="0.024"/></geometry><material name="alloy"><color rgba="0.70 0.75 0.83 1"/></material></visual>
+    </xacro:macro>
+    <xacro:side s="1"/><xacro:side s="-1"/>
+    <xacro:guard xyz="0 0 0" size="0.40 0.377 0.112"/>
+    <xacro:guard xyz="0 0 0.081" size="0.394 0.420 0.05"/>
+    <collision><origin xyz="0 0 0.20925"/><geometry><cylinder radius="0.10" length="0.2065"/></geometry></collision>
   </link>
+  <xacro:macro name="ball" params="id x">
+    <link name="${id}_ball">
+      <inertial><mass value="0.08"/><inertia ixx="0.000018432" ixy="0" ixz="0" iyy="0.000018432" iyz="0" izz="0.000018432"/></inertial>
+      <collision><geometry><sphere radius="0.024"/></geometry></collision>
+    </link>
+    <joint name="${id}_ball_joint" type="fixed">
+      <parent link="base_link"/><child link="${id}_ball"/><origin xyz="${x} 0 -0.076"/>
+    </joint>
+    <gazebo reference="${id}_ball"><mu1>0.01</mu1><mu2>0.01</mu2></gazebo>
+  </xacro:macro>
+  <xacro:ball id="front" x="0.15"/><xacro:ball id="rear" x="-0.15"/>
+  <xacro:macro name="wheel" params="id s">
+    <link name="${id}_wheel">
+      <inertial><mass value="0.62"/><inertia ixx="0.00112" ixy="0" ixz="0" iyy="0.001984" iyz="0" izz="0.00112"/></inertial>
+      <xacro:disk xyz="0 0 0" r="${radius}" h="0.050" color="tire" tilt="${pi/2}"/>
+      <xacro:disk xyz="0 ${s*0.025} 0" r="0.057" h="0.004" color="alloy" tilt="${pi/2}"/>
+      <xacro:disk xyz="0 ${s*0.028} 0" r="0.049" h="0.002" color="violet" tilt="${pi/2}"/>
+      <xacro:disk xyz="0 ${s*0.029} 0" r="0.024" h="0.002" color="ink" tilt="${pi/2}"/>
+      <collision><origin rpy="${pi/2} 0 0"/><geometry><cylinder radius="${radius}" length="0.05"/></geometry></collision>
+    </link>
+    <joint name="${id}_wheel_joint" type="continuous">
+      <origin xyz="0 ${s*track/2} ${radius-0.1}"/>
+      <parent link="base_link"/><child link="${id}_wheel"/><axis xyz="0 1 0"/>
+      <dynamics damping="0.02"/><limit effort="12" velocity="10"/>
+    </joint>
+    <gazebo reference="${id}_wheel"><mu1>1.0</mu1><mu2>1.0</mu2></gazebo>
+  </xacro:macro>
+  <xacro:wheel id="left" s="1"/><xacro:wheel id="right" s="-1"/>
+  <joint name="arm_mount" type="fixed">
+    <parent link="base_link"/><child link="arm_base_link"/><origin xyz="-0.046 0 0.3149"/>
+  </joint>
+  <gazebo>
+    <plugin filename="gz-sim-diff-drive-system" name="gz::sim::systems::DiffDrive">
+      <left_joint>left_wheel_joint</left_joint><right_joint>right_wheel_joint</right_joint>
+      <wheel_separation>${track}</wheel_separation><wheel_radius>${radius}</wheel_radius>
+      <topic>/lerobot_so101/cmd_vel</topic><odom_topic>/lerobot_so101/odom</odom_topic>
+      <tf_topic>/lerobot_so101/tf</tf_topic><odom_publish_frequency>30</odom_publish_frequency>
+      <frame_id>odom</frame_id><child_frame_id>base_footprint</child_frame_id>
+      <max_linear_velocity>0.45</max_linear_velocity><min_linear_velocity>-0.45</min_linear_velocity>
+      <max_angular_velocity>1.0</max_angular_velocity><min_angular_velocity>-1.0</min_angular_velocity>
+    </plugin>
+    <plugin filename="gz-sim-joint-state-publisher-system" name="gz::sim::systems::JointStatePublisher">
+      <topic>/lerobot_so101/joint_states</topic>
+    </plugin>
+  </gazebo>
+  <!-- Initialize these six joints together before the first physics update. -->
+  <gazebo>
+    <plugin filename="gz-sim-python-system-loader-system" name="gz::sim::systems::PythonSystemLoader">
+      <module_name>lerobot_so101.spawn_pose</module_name>
+    </plugin>
+  </gazebo>
+  <!-- Kinematic position targets (rad). Not a calibrated torque model. -->
+  <xacro:macro name="servo" params="joint q">
+    <gazebo>
+      <plugin filename="gz-sim-joint-position-controller-system" name="gz::sim::systems::JointPositionController">
+        <joint_name>${joint}</joint_name>
+        <topic>/lerobot_so101/arm/${joint}/cmd_pos</topic>
+        <initial_position>${q}</initial_position>
+        <use_velocity_commands>true</use_velocity_commands><cmd_max>1.5</cmd_max>
+      </plugin>
+    </gazebo>
+  </xacro:macro>
+  <xacro:servo joint="shoulder_pan" q="0"/>
+  <xacro:servo joint="shoulder_lift" q="-0.8"/>
+  <xacro:servo joint="elbow_flex" q="0.6"/>
+  <xacro:servo joint="wrist_flex" q="1.35"/>
+  <xacro:servo joint="wrist_roll" q="0"/>
+  <xacro:servo joint="gripper" q="0.35"/>
 </robot>
