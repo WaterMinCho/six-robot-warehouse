@@ -1,0 +1,58 @@
+# 자동 머지로 합쳐진 뒤에 PR 확인을 실행시킴.
+# 자동 머지는 워크플로 토큰(GITHUB_TOKEN)으로 켜는데, GitHub는 이 토큰이 일으킨 push로 워크플로를 실행하지 않아서 PR 확인의 push 실행이 생기지 않음.
+# 그래서 합쳐지기 직전에 있는 일(리뷰어의 승인, 변경 요청 기각, 기본 검사 완료)마다 실행해 합쳐졌는지 봄.
+name: 자동 머지 뒤 확인
+
+on:
+  pull_request_review:
+    types: [submitted, dismissed]
+  workflow_run:
+    workflows: [기본 검사]
+    types: [completed]
+
+permissions:
+  # PR 확인을 실행시키는 데 필요함.
+  actions: write
+  pull-requests: read
+
+jobs:
+  after-auto-merge:
+    name: 자동 머지 뒤 확인
+    if: >-
+      ${{ (github.event_name == 'pull_request_review'
+      && (github.event.review.state == 'approved' || github.event.action == 'dismissed')
+      && github.event.pull_request.head.repo.full_name == github.repository
+      && github.event.pull_request.base.ref == github.event.repository.default_branch)
+      || (github.event_name == 'workflow_run' && github.event.workflow_run.event == 'pull_request'
+      && github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.head_repository.full_name == github.repository) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: |
+          # gh가 잠깐 실패하면 세 번까지 다시 함. 끝까지 실패하면 이 작업도 실패로 남김.
+          retry() { for _ in 1 2 3; do "$@" && return; sleep 3; done; return 1; }
+          # 검사 완료로 실행되면 브랜치와 커밋으로 PR을 찾음. 합쳐진 뒤에는 이벤트의 pull_requests가 비므로 닫힌 PR까지 봄.
+          if [ -z "$PR" ]; then
+            PR=$(retry gh pr list --head "$BRANCH" --base "$MAIN" --state all --json number,headRefOid,isCrossRepository \
+              --jq 'map(select(.headRefOid == env.SHA and (.isCrossRepository | not)))[0].number // empty')
+          fi
+          test -n "$PR" || exit 0
+          # 승인이 다 찬 PR은 몇 초 안에 합쳐짐. 1분 동안 보다가 합쳐지면 PR 확인을 실행시킴.
+          for i in $(seq 13); do
+            now=$(retry gh pr view "$PR" --json state,reviewDecision --jq '"\(.state) \(.reviewDecision)"')
+            case "$now" in
+              MERGED*) gh workflow run pr-check.yml --ref "$MAIN"; exit 0 ;;
+              'OPEN APPROVED') ;;
+              # 승인이 모자라거나 닫힌 PR임. 방금 달린 승인이 늦게 반영될 수 있어 한 번은 더 봄.
+              *) [ "$i" = 1 ] || exit 0 ;;
+            esac
+            sleep 5
+          done
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          MAIN: ${{ github.event.repository.default_branch }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
