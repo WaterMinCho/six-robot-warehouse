@@ -1,0 +1,16 @@
+/lerobot_so101/perception:
+  ros__parameters:
+    cameras: [wrist, left_rear, right_rear]
+    backend: grouped
+    # Each six values describe one inclusive HSV interval, low then high.
+    ranges:
+      red_cube: [0, 110, 56, 2, 255, 255, 174, 110, 56, 179, 255, 255]
+      green_cube: [48, 64, 56, 78, 255, 255]
+      yellow_cube: [29, 161, 124, 31, 255, 255]
+    kernel: 3
+    group_min_pixels: 9
+    max_area: 16500
+    extent:
+      wrist: [100, 80]
+      left_rear: [36, 39]
+      right_rear: [36, 39]
