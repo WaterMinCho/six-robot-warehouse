@@ -2,6 +2,7 @@
 
 import signal
 from collections import deque
+from importlib.util import find_spec
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
@@ -39,68 +40,89 @@ def detection_message(header, boxes):
 
 
 class CameraStream:
-    def __init__(self, node, name, detector: Detector):
+    def __init__(self, node, name, detector: Detector, observer=None):
         self.name = name
         self.detector = detector
         self.log = node.get_logger().get_child(name)
         self.bridge = CvBridge()
-        self.times = deque(maxlen=30)
+        self.observer = observer
+        self.times = deque(maxlen=getattr(detector, 'fps_window', 30))
         self.calibration = None
         self.mailbox = LatestFrame()
         self.worker = Thread(target=self.consume, name=name)
         qos = QoSProfile(depth=1, reliability=ReliabilityPolicy.BEST_EFFORT)
         self.detections = node.create_publisher(
-            Detection2DArray, f'perception/{name}/detections', 1
+            Detection2DArray, f'perception/{name}/detections', getattr(detector, 'depth', 1)
         )
         self.debug = node.create_publisher(Image, f'perception/{name}/debug_image', 1)
         for typ, suffix, callback in [
             (CameraInfo, 'camera_info', self.info),
-            (Image, 'image_raw', self.mailbox.put),
+            (Image, 'image_raw', self.receive),
         ]:
             node.create_subscription(typ, f'camera/{name}/{suffix}', callback, qos)
 
+    def receive(self, msg):
+        receipt = self.observer.receive() if self.observer else None
+        self.mailbox.put((msg, self.calibration, receipt))
+
     def consume(self):
-        while (image := self.mailbox.take()) is not None:
+        while (frame := self.mailbox.take()) is not None:
             if not rclpy.ok():
                 return
+            msg, calibration, receipt = frame
+            if self.observer:
+                self.observer.begin(msg.header, receipt)
             try:
-                self.process(image)
-            except (CvBridgeError, cv2.error, ValueError, RuntimeError) as error:
-                # Keep failures local to this frame, never publish a false negative.
+                self.process(msg, calibration)
+            except (CvBridgeError, cv2.error, ValueError, RuntimeError, TypeError) as error:
+                if self.observer:
+                    self.observer.error(str(error))
                 if rclpy.ok():
                     self.log.error(f'{type(error).__name__}: {error}', throttle_duration_sec=2)
 
     def info(self, msg):
         self.calibration = (msg.width, msg.height, msg.header.frame_id)
 
-    def process(self, msg):
-        if self.calibration is None:
+    def process(self, msg, calibration):
+        if calibration is None:
             self.log.warning('Waiting for CameraInfo', throttle_duration_sec=5)
+            if self.observer:
+                self.observer.error('missing CameraInfo')
             return
-        validate_camera(msg.width, msg.height, msg.header.frame_id, self.calibration)
+        validate_camera(msg.width, msg.height, msg.header.frame_id, calibration)
+        if hasattr(self.detector, 'validate_size'):
+            self.detector.validate_size(msg.width, msg.height)
         bgr = as_bgr(self.bridge.imgmsg_to_cv2(msg, 'passthrough'), msg.encoding)
-        boxes = self.detector.detect(bgr)
+        detect = self.detector.detect
+        boxes = self.observer.infer(detect, bgr) if self.observer else detect(bgr)
         self.times.append(monotonic())
         elapsed = self.times[-1] - self.times[0]
         fps = (len(self.times) - 1) / elapsed if elapsed else 0.0
         debug = annotate(bgr, boxes, self.name, fps, self.detector.metric)
-        image = self.bridge.cv2_to_imgmsg(debug, encoding='bgr8')
-        image.header = msg.header
+        if self.observer:
+            self.observer.annotate(debug)
+        image = self.bridge.cv2_to_imgmsg(debug, encoding='bgr8', header=msg.header)
         self.detections.publish(detection_message(msg.header, boxes))
         self.debug.publish(image)
+        if self.observer:
+            self.observer.complete(boxes, self.detector.metric, fps)
 
 
 class Perception(Node):
     def __init__(self):
         super().__init__('perception')
         kind = Parameter.Type
-        schema = {
-            'cameras': kind.STRING_ARRAY,
-            'backend': kind.STRING,
-            'yolo_classes': kind.STRING_ARRAY,
-        }
+        schema = {'cameras': kind.STRING_ARRAY, 'backend': kind.STRING}
         params = {k: self.declare_parameter(k, v).value for k, v in schema.items()}
         cameras = params['cameras']
+        backend = params['backend']
+        observer = None
+        if find_spec(f'{__package__}.metrics') is not None:
+            from .metrics import observer_factory
+
+            observer = observer_factory(self, backend)
+        if backend != 'grouped':
+            params['yolo_classes'] = self.declare_parameter('yolo_classes', kind.STRING_ARRAY).value
         if (
             not cameras
             or len(cameras) != len(set(cameras))
@@ -116,9 +138,21 @@ class Perception(Node):
             params['prompts'] = (
                 get_package_share_path('lerobot_so101') / 'config/perception/visual/prompts.json'
             )
-        detector = make_detector(params)
-        self.streams = [CameraStream(self, name, detector) for name in cameras]
-        self.get_logger().info(f'{params["backend"]} / {detector.metric} / {cameras}')
+        if backend == 'grouped':
+            if find_spec(f'{__package__}.grouped') is None:
+                raise ValueError('Grouped HSV backend is not installed')
+            from .grouped import configure
+
+            params.update(configure(self.declare_parameter, kind, cameras))
+            detectors = [make_detector(params, name) for name in cameras]
+        else:
+            # One shared neural model and inference lock for all cameras.
+            detectors = [make_detector(params)] * len(cameras)
+        self.streams = [
+            CameraStream(self, name, det, observer(name) if observer else None)
+            for name, det in zip(cameras, detectors)
+        ]
+        self.get_logger().info(f'{backend} / {detectors[0].metric} / {cameras}')
 
 
 def main(args=None):
