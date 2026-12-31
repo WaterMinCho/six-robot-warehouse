@@ -84,6 +84,13 @@ ros2 topic hz /lerobot_so101/camera/left_rear/image_raw
 
 5단계 작업 로직은 추후 구현합니다. 공용 /step_done (std_msgs/msg/Int32)에서 4를 받으면 시작하고, 부품 배치와 작업 영역 이탈을 확인한 뒤 5를 발행할 계획입니다. 이 버전은 완료 신호를 보내지 않습니다.
 
+## 카메라별 인식 지표와 녹화 표시
+
+인식 노드가 설치된 환경에서 `ros__parameters`의 `publish_metrics`로 지표를 켜고 끕니다. 기본값은 `grouped`에서만 켜져 있습니다.
+
+- `/lerobot_so101/perception/{camera}/metrics`에 원본 시각, 좌표, 점수 종류, 지연, FPS, 교체 프레임 수를 JSON 문자열(std_msgs/msg/String)로 보냅니다. 빈 검출은 `empty_unverified`, 처리 오류는 `inference_error`로 구분합니다.
+- `/lerobot_so101/data_recorder/status`를 구독해 디버그 영상에 녹화 상태와 시각을 표시합니다. 원본 영상은 그대로 둡니다.
+
 ## 외부 코드와 모델
 
 [TheRobotStudio/SO-ARM100](https://github.com/TheRobotStudio/SO-ARM100/tree/main/Simulation/SO101)의 so101_new_calib.urdf 및 assets의 STL 13개를 사용했습니다. Apache-2.0 라이선스 전문은 lerobot_so101/meshes/LICENSE에 있습니다. 원본의 팔 관절 축, 원점과 STL을 유지했습니다. 팔 베이스 이름과 메시 경로, 색상, 감쇠를 조정하고 기존 transmission과 빈 도구 프레임의 미소 관성값을 제거했습니다. 이동 플랫폼, 받침대, Gazebo 플러그인과 ROS 브리지를 추가했습니다.
