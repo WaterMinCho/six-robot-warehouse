@@ -80,6 +80,34 @@ ros2 topic hz /lerobot_so101/camera/left_rear/image_raw
 
 손목 센서는 gripper_link 기준 (0, 0.060, -0.025) m에 있고 MuJoCo의 X축 회전 -20°와 근거리 절단면 22 mm를 적용했습니다. 좌우 센서는 0.65 m 거리에서 아래로 43.5°, 중앙으로 26° 기울어집니다. 논문의 고정식 작업 공간을 이동형 로봇에 적용하기 위해 후방 가상 카메라는 arm_base_link를 따라갑니다. 작업대가 팔 베이스와 같은 높이일 때의 상대 구도를 기준으로 합니다. 공용 작업대는 실제로 베이스보다 35.1 mm 높습니다. 카메라에 별도의 충돌 형상과 질량은 추가하지 않았습니다.
 
+## 카메라 물체 인식 (Perception)
+
+창고를 실행한 뒤 별도 터미널에서 인식 노드를 실행합니다. 창고 실행 명령은 그대로입니다. 인식 노드는 카메라 영상만 처리하고 로봇 제어 명령이나 `/step_done`을 보내지 않습니다.
+
+기본 `hybrid`는 [Ultralytics YOLOE](https://docs.ultralytics.com/models/yoloe/)의 시각 프롬프트와 OpenCV 색상·윤곽 검사를 함께 사용합니다. [Ultralytics 라이선스](https://www.ultralytics.com/license)는 AGPL-3.0 및 Enterprise 방식입니다. 아래는 Ubuntu 24.04와 Python 3.12에서 CPU 추론을 준비하는 방법입니다. 가중치는 로컬에만 두며 노드가 시작할 때 SHA-256을 확인합니다.
+
+```bash
+sudo apt install python3-venv curl
+D="$HOME/.local/share/lerobot_so101"
+mkdir -p "$D/models"
+python3 -m venv --system-site-packages "$D/venv"
+"$D/venv/bin/python" -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1+cpu torchvision==0.22.1+cpu
+"$D/venv/bin/python" -m pip install numpy==1.26.4 opencv-python==4.10.0.84 ultralytics==8.4.268
+curl -fL https://github.com/ultralytics/assets/releases/download/v8.3.0/yoloe-11s-seg.pt -o "$D/models/yoloe-11s-seg.pt"
+```
+
+```bash
+source ~/warehouse_ws/install/setup.bash
+ros2 launch lerobot_so101 perception.launch.py
+```
+
+다른 터미널에서 같은 환경을 불러온 뒤 `ros2 run rqt_image_view rqt_image_view /lerobot_so101/perception/wrist/debug_image`로 확인합니다. 인식 노드만 종료해도 Gazebo는 유지됩니다.
+
+- [기본 설정](lerobot_so101/config/perception/default.yaml)을 복사해 `cameras`와 `backend`를 정하고 launch에 `config:=/절대경로/설정.yaml`을 전달할 수 있습니다. `yoloe`는 모델만 사용하며 `hsv`는 위 가상환경과 가중치 없이 색상·윤곽 검사만 실행합니다.
+- `wrist`, `left_rear`, `right_rear`의 image_raw와 camera_info를 구독합니다. 지연 시 각 카메라의 최신 대기 프레임만 유지합니다. 출력은 `/lerobot_so101/perception/{camera}/detections` (vision_msgs/msg/Detection2DArray)와 `debug_image` (sensor_msgs/msg/Image)입니다. 원본 시각과 광학 프레임을 유지하며 검출이 없으면 빈 배열을 보냅니다.
+- 기본 모드는 녹색 큐브, 파란 핀, 아이보리 커넥터, 빨간 기어 모형에 맞춰져 있습니다. 공용 월드에 모형을 추가하지 않습니다. [참조 이미지](lerobot_so101/config/perception/visual/atlas.png)는 해당 모형의 예시를 모은 추론 입력입니다. 실제 부품이나 다른 색상에서의 성능은 검증하지 않았습니다.
+- 색상 후보와 같은 클래스의 모델 박스가 IoU 0.5 이상이면 좌표를 혼합합니다. 디버그 표시의 `conf`는 모델 점수, `fill`은 색 영역 점유율, `fit`은 가림 보정 일치도입니다. ROS의 score는 이 중 해당 값이며 일괄적인 분류 확률로 사용할 수 없습니다.
+
 ## 5단계 인계
 
 5단계 작업 로직은 추후 구현합니다. 공용 /step_done (std_msgs/msg/Int32)에서 4를 받으면 시작하고, 부품 배치와 작업 영역 이탈을 확인한 뒤 5를 발행할 계획입니다. 이 버전은 완료 신호를 보내지 않습니다.

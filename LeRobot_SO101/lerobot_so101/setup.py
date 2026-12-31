@@ -29,6 +29,7 @@ setup(
         *copy_folder('config'),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='TODO',
     maintainer_email='todo@todo.todo',
@@ -38,6 +39,7 @@ setup(
         # 노드를 만들면 여기에 '실행파일 이름 = lerobot_so101.파일 이름:main'을 추가함.
         'console_scripts': [
             'so101_ready_gui = lerobot_so101.ready_gui:main',
+            'perception = lerobot_so101.flows.perception.perception_node:main',
         ],
     },
 )
