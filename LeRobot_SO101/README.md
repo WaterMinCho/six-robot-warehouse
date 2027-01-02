@@ -61,6 +61,34 @@ GUI 기본 렌더러는 `ogre2`입니다. 화면 문제를 진단할 때는 명�
 
 6개 cmd_pos 범위는 공식 모델의 actuator ctrlrange에 맞췄습니다. wrist_flex 상한에 float32 반올림 여유 0.0000001 rad를 포함합니다. wrist_roll과 gripper의 명령 범위는 MuJoCo의 기계적 제한과 다릅니다. PBench의 gripperframe은 pbench_tcp로 추가했습니다. 기존 gripper_frame_link와 구분하세요. 연성 관절, 하중에 따른 서보 처짐과 힘 제어는 재현하지 않으므로 기록된 손끝 궤적과 실제 파지는 별도로 확인해야 합니다.
 
+## 카메라 물체 인식 (Perception)
+
+창고를 실행한 뒤 별도 터미널에서 인식 노드를 실행합니다. 창고 실행 명령은 그대로입니다. 인식 노드는 카메라 영상만 처리하고 로봇 제어 명령이나 `/step_done`을 보내지 않습니다.
+
+기본 `hybrid`는 [Ultralytics YOLOE](https://docs.ultralytics.com/models/yoloe/)의 시각 프롬프트와 OpenCV 색상·윤곽 검사를 함께 사용합니다. [Ultralytics 라이선스](https://www.ultralytics.com/license)는 AGPL-3.0 및 Enterprise 방식입니다. 아래는 Ubuntu 24.04와 Python 3.12에서 CPU 추론을 준비하는 방법입니다. 가중치는 로컬에만 두며 노드가 시작할 때 SHA-256을 확인합니다.
+
+```bash
+sudo apt install python3-venv curl
+D="$HOME/.local/share/lerobot_so101"
+mkdir -p "$D/models"
+python3 -m venv --system-site-packages "$D/venv"
+"$D/venv/bin/python" -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.7.1+cpu torchvision==0.22.1+cpu
+"$D/venv/bin/python" -m pip install numpy==1.26.4 opencv-python==4.10.0.84 ultralytics==8.4.268
+curl -fL https://github.com/ultralytics/assets/releases/download/v8.3.0/yoloe-11s-seg.pt -o "$D/models/yoloe-11s-seg.pt"
+```
+
+```bash
+source ~/warehouse_ws/install/setup.bash
+ros2 launch lerobot_so101 perception.launch.py
+```
+
+다른 터미널에서 같은 환경을 불러온 뒤 `ros2 run rqt_image_view rqt_image_view /lerobot_so101/perception/wrist/debug_image`로 확인합니다. 인식 노드만 종료해도 Gazebo는 유지됩니다.
+
+- [기본 설정](lerobot_so101/config/perception/default.yaml)을 복사해 `cameras`와 `backend`를 정하고 launch에 `config:=/절대경로/설정.yaml`을 전달할 수 있습니다. `yoloe`는 모델만 사용하며 `hsv`는 위 가상환경과 가중치 없이 색상·윤곽 검사만 실행합니다.
+- `wrist`, `left_rear`, `right_rear`의 image_raw와 camera_info를 구독합니다. 지연 시 각 카메라의 최신 대기 프레임만 유지합니다. 출력은 `/lerobot_so101/perception/{camera}/detections` (vision_msgs/msg/Detection2DArray)와 `debug_image` (sensor_msgs/msg/Image)입니다. 원본 시각과 광학 프레임을 유지하며 검출이 없으면 빈 배열을 보냅니다.
+- 기본 모드는 녹색 큐브, 파란 핀, 아이보리 커넥터, 빨간 기어 모형에 맞춰져 있습니다. 공용 월드에 모형을 추가하지 않습니다. [참조 이미지](lerobot_so101/config/perception/visual/atlas.png)는 해당 모형의 예시를 모은 추론 입력입니다. 실제 부품이나 다른 색상에서의 성능은 검증하지 않았습니다.
+- 색상 후보와 같은 클래스의 모델 박스가 IoU 0.5 이상이면 좌표를 혼합합니다. 디버그 표시의 `conf`는 모델 점수, `fill`은 색 영역 점유율, `fit`은 가림 보정 일치도입니다. ROS의 score는 이 중 해당 값이며 일괄적인 분류 확률로 사용할 수 없습니다.
+
 ## PBench RGB 카메라
 
 팀 launch로 생성하면 RGB 센서 3대가 함께 올라옵니다. 기존 주행 초기 자세와 그리퍼 좌표계는 유지합니다. 아래 토픽은 구독할 때 ROS로 전달되며 주기는 시뮬레이션 시간 기준 최대 30 Hz입니다.

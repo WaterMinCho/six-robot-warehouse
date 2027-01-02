@@ -1,0 +1,9 @@
+/lerobot_so101/perception:
+  ros__parameters:
+    cameras: [wrist, left_rear, right_rear]
+    backend: hybrid
+    yolo_weights: yoloe-11s-seg.pt
+    yolo_confidence: 0.05
+    yolo_classes: [test_cube, pin, connector, gear]
+    image_size: 640
+    device: "cpu"
