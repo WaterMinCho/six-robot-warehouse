@@ -1,0 +1,3 @@
+compression: Zstd
+compressionLevel: Default
+chunkSize: 12582912

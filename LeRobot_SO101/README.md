@@ -33,6 +33,20 @@ ros2 launch warehouse all.launch.py robots:=lerobot_so101 gz_flags:="-s -r" so10
 
 GUI 기본 렌더러는 `ogre2`입니다. 화면 문제를 진단할 때는 명령 끝에 `so101_engine:=ogre`를 추가할 수 있습니다. 이 렌더러로 종료할 때 GUI 충돌이 관찰된 적이 있습니다.
 
+## 관측 기록
+
+창고와 SO-101을 실행한 뒤 별도 터미널에서 실행합니다. 인식 노드 없이도 기록할 수 있습니다. 의존성은 패키지의 `package.xml`에 선언되어 있습니다. 처음 반영할 때는 워크스페이스에서 `colcon build --packages-select lerobot_so101`을 실행합니다.
+
+```bash
+source ~/warehouse_ws/install/setup.bash
+OUT="$HOME/.local/share/lerobot_so101/recordings"
+ros2 launch lerobot_so101 data_recorder.launch.py seconds:=10 output:="$OUT"
+```
+
+- 인식 결과까지 처음부터 기록하려면 위 launch 명령 끝에 `wait_for:=wrist,left_rear,right_rear`를 추가합니다. metrics를 활성화한 카메라만 지정합니다. 지정한 카메라의 detections와 metrics가 모두 수신될 때까지 최대 15초 기다립니다. 기본값 `none`은 인식 노드를 기다리지 않습니다.
+- 실제 시간 기준으로 한 번 녹화할 때마다 `raw/episode_*`를 새로 만듭니다. 세 카메라 원본과 CameraInfo, 관절, odom, TF, 시계, 수신한 명령과 검출 결과를 MCAP으로 보관합니다. 디버그 영상은 저장하지 않습니다. 녹화 중 `/lerobot_so101/data_recorder/status`에 에피소드 이름을 보내고 종료 시 빈 문자열을 보냅니다. 제어 명령은 발행하지 않습니다.
+- [기록 및 동기화 설정](lerobot_so101/config/data_recorder/sync.yaml)의 기본 상한은 출력 폴더 전체 5 GB이며 420 MB를 남겨 둡니다. 같은 출력 경로에는 기록기 하나만 실행합니다. 시계가 역행하거나 정지하면 녹화를 종료합니다. 외부에서 장면을 바꾸기 전에 녹화를 끝내고 새 에피소드를 시작합니다.
+
 ## 모델
 
 - 주행 목표 자세에서 길이 0.400 m, 폭 0.500 m, 높이 약 0.675 m입니다. 팔이 펴지면 이 범위를 벗어납니다. 팔을 움직이기 전에 전방에 여유 공간을 두세요.
