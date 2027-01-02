@@ -40,6 +40,19 @@ GUI 기본 렌더러는 `ogre2`입니다. 화면 문제를 진단할 때는 명�
 - 팔 좌표계 원점은 base_footprint 기준 (-0.046, 0, 0.4149) m입니다. 공용 작업대의 상판 높이는 0.45 m입니다.
 - 바퀴와 받침대, 질량, 마찰, 위치 제어는 시뮬레이션 설계값입니다. 전면 표시등과 버튼은 외관 요소입니다.
 
+## 녹화 데이터 후처리
+
+SO-101 기록기의 원본 에피소드(`rosbag/`, `events.jsonl`, `metadata.json`, `summary.json`)가 필요합니다. 녹화와 독립적으로 실행합니다.
+
+```bash
+source ~/warehouse_ws/install/setup.bash
+OUT="$HOME/.local/share/lerobot_so101/recordings"
+ros2 run lerobot_so101 process_recording --output "$OUT" --hz 20
+```
+
+- 후처리는 이벤트 순서와 CRC를 검사한 뒤 `processed/episode_*`에 이미지 인덱스, 관절·베이스·TCP 상태와 유효성 마스크, 행동, 예측, 에피소드 내부 전이, `validation.json`을 기록합니다. 기본 20 Hz이며 `--hz 10`, `--hz 30`, `--episode episode_000001`도 지원합니다. 완료된 결과는 건너뜁니다.
+- 원본과 수신 시각을 함께 확인해 미래 관측·명령을 제외합니다. 시각이 없는 명령은 수신 시점의 시뮬레이션 시간을 사용합니다. 명령이 없으면 `action_valid=false`이며 보상과 종료 여부는 미정으로 둡니다. 예측 주석은 metrics가 발행된 경우에 생성됩니다.
+
 ## ROS 2 토픽
 
 | 토픽 | 타입 | 역할 |

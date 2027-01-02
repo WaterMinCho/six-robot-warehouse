@@ -1,0 +1,11 @@
+rate_hz: 20
+image_ms: 65
+joint_ms: 55
+odom_ms: 100
+tf_ms: 100
+command_ms: 80
+camera_period_ns: 33333333
+pause_seconds: 1.0
+limit_bytes: 5000000000
+reserve_bytes: 420000000
+camera_info_ms: 150
