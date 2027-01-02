@@ -80,6 +80,18 @@ ros2 topic hz /lerobot_so101/camera/left_rear/image_raw
 
 손목 센서는 gripper_link 기준 (0, 0.060, -0.025) m에 있고 MuJoCo의 X축 회전 -20°와 근거리 절단면 22 mm를 적용했습니다. 좌우 센서는 0.65 m 거리에서 아래로 43.5°, 중앙으로 26° 기울어집니다. 논문의 고정식 작업 공간을 이동형 로봇에 적용하기 위해 후방 가상 카메라는 arm_base_link를 따라갑니다. 작업대가 팔 베이스와 같은 높이일 때의 상대 구도를 기준으로 합니다. 공용 작업대는 실제로 베이스보다 35.1 mm 높습니다. 카메라에 별도의 충돌 형상과 질량은 추가하지 않았습니다.
 
+## 컬러 큐브용 HSV
+
+카메라 물체 인식 노드가 설치된 환경에서 사용합니다. 30 mm 빨강·초록·노랑 큐브를 찾을 때는 기본 인식 노드를 종료하고 같은 노드에 [grouped 설정](lerobot_so101/config/perception/grouped.yaml)을 지정합니다. 두 모드가 같은 토픽을 발행하므로 한 번에 하나만 실행합니다. 이 모드는 가중치가 필요 없습니다.
+
+```bash
+source ~/warehouse_ws/install/setup.bash
+ros2 launch lerobot_so101 perception.launch.py \
+  config:="$(ros2 pkg prefix --share lerobot_so101)/config/perception/grouped.yaml"
+```
+
+- 640×480 영상에서 같은 색의 조각을 카메라별 픽셀 범위 안에서 합칩니다. 가까운 같은 색 물체가 하나로 합쳐질 수 있습니다. 점수는 박스 안에서 원래 색 마스크가 차지한 비율입니다. 실제 크기나 3차원 위치는 추정하지 않습니다.
+
 ## 5단계 인계
 
 5단계 작업 로직은 추후 구현합니다. 공용 /step_done (std_msgs/msg/Int32)에서 4를 받으면 시작하고, 부품 배치와 작업 영역 이탈을 확인한 뒤 5를 발행할 계획입니다. 이 버전은 완료 신호를 보내지 않습니다.

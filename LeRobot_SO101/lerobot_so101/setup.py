@@ -29,6 +29,7 @@ setup(
         *copy_folder('config'),
     ],
     install_requires=['setuptools'],
+    tests_require=['pytest'],
     zip_safe=True,
     maintainer='TODO',
     maintainer_email='todo@todo.todo',
